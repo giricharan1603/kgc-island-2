@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kgc Island 2 — Dynamic & Origin Island AI for Android</title>
+    <meta name="description" content="Transform your Android camera punch-hole into an intelligent, zero-polling Dynamic & Origin Island AI hub. Download Kgc Island 2 v2.0.0 APK." />
+
+    <!-- Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+          darkMode: 'class',
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                body: ['Inter', 'sans-serif'],
+                mono: ['"JetBrains Mono"', 'monospace'],
+              },
+              colors: {
+                oled: '#000000',
+                slateDeep: '#090D16',
+                cyanBomb: '#38BDF8',
+                emeraldNeon: '#22C55E',
+                crimsonGlow: '#EF4444',
+              }
+            }
+          }
+        };
+    </script>
+
+    <style>
+        :root {
+          --bg-oled: #000000;
+          --bg-deep: #090D16;
+          --glass-bg: rgba(30, 41, 59, 0.55);
+          --glass-border: rgba(56, 189, 248, 0.18);
+          --cyan: #38BDF8;
+          --emerald: #22C55E;
+          --crimson: #EF4444;
+        }
+
+        * {
+          box-sizing: border-box;
+        }
+
+        body {
+          background-color: var(--bg-oled);
+          color: #F8FAFC;
+          font-family: 'Inter', sans-serif;
+          overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .font-display {
+          font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Ambient Cyber Mesh Background */
+        .ambient-grid {
+          background-image:
+            radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14) 0%, transparent 38%),
+            radial-gradient(circle at 82% 24%, rgba(34, 197, 94, 0.09) 0%, transparent 36%),
+            radial-gradient(circle at 50% 85%, rgba(239, 68, 68, 0.09) 0%, transparent 42%),
+            linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+          background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+        }
+
+        /* Glassmorphism Surface */
+        .glass-card {
+          background: var(--glass-bg);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1px solid rgba(148, 163, 184, 0.14);
+          box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.85);
+          transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+          border-color: rgba(56, 189, 248, 0.38);
+          box-shadow: 0 24px 60px -12px rgba(56, 189, 248, 0.14);
+        }
+
+        /* Animated Ring Themes */
+        @keyframes spinSweep {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulseBomb {
+          0%, 100% {
+            box-shadow: 0 0 0 2px #38BDF8, 0 0 14px rgba(56, 189, 248, 0.85), inset 0 0 8px rgba(56, 189, 248, 0.45);
+            transform: scale(1);
+          }
+          50% {
+            box-shadow: 0 0 0 3px #7DD3FC, 0 0 24px rgba(56, 189, 248, 1), inset 0 0 12px rgba(56, 189, 248, 0.75);
+            transform: scale(1.06);
+          }
+        }
+
+        @keyframes crimsonRonin {
+          0%, 100% {
+            box-shadow: 0 0 0 2.5px #EF4444, 0 0 16px rgba(239, 68, 68, 0.9), inset 0 0 8px rgba(239, 68, 68, 0.4);
+          }
+          50% {
+            box-shadow: 0 0 0 3px #F87171, 0 0 26px rgba(239, 68, 68, 1), inset 0 0 12px rgba(220, 38, 38, 0.7);
+          }
+        }
+
+        .ring-cyber-sweep {
+          position: relative;
+          background: transparent;
+        }
+        .ring-cyber-sweep::before {
+          content: "";
+          position: absolute;
+          inset: -3px;
+          border-radius: 9999px;
+          padding: 2.5px;
+          background: conic-gradient(from 0deg, #38BDF8, #818CF8, #22C55E, #38BDF8);
+          -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          animation: spinSweep 2.4s linear infinite;
+        }
+
+        .ring-spirit-bomb {
+          background: transparent;
+          animation: pulseBomb 1.8s ease-in-out infinite;
+        }
+
+        .ring-crimson-ronin {
+          background: transparent;
+          animation: crimsonRonin 2s ease-in-out infinite;
+        }
+
+        .ring-battery-arc {
+          position: relative;
+          background: transparent;
+        }
+        .ring-battery-arc::before {
+          content: "";
+          position: absolute;
+          inset: -3px;
+          border-radius: 9999px;
+          padding: 2.5px;
+          background: conic-gradient(#22C55E 0% 84%, rgba(51, 65, 85, 0.5) 84% 100%);
+          -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+        }
+
+        .ring-stealth-minimal {
+          background: transparent;
+          box-shadow: 0 0 0 1.5px rgba(148, 163, 184, 0.42);
+        }
+
+        /* Spring Physics Morphing for Virtual Phone Island */
+        .island-spring {
+          transition:
+            width 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+            height 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+            border-radius 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+            background-color 0.28s ease,
+            box-shadow 0.32s ease,
+            transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Procedural 30FPS Audio Waveform Bars */
+        @keyframes waveBar {
+          0%, 100% { height: 4px; }
+          50% { height: 15px; }
+        }
+        .wave-bar {
+          width: 2.5px;
+          border-radius: 999px;
+          background: #22C55E;
+          animation: waveBar 0.75s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.32s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.48s; }
+        .wave-paused .wave-bar {
+          animation-play-state: paused;
+          height: 4px !important;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+          width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+          background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: #1E293B;
+          border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: #38BDF8;
+        }
+    </style>
+</head>
+<body class="ambient-grid min-h-screen antialiased selection:bg-cyanBomb/30 selection:text-cyanBomb">
+
+<!-- 1. STICKY GLASS NAVIGATION BAR -->
+<header class="sticky top-0 z-50 border-b border-slate-800/70 bg-black/75 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <!-- Brand Logo -->
+        <a href="#" class="group flex items-center gap-3">
+            <div class="relative flex h-9 w-9 items-center justify-center rounded-full bg-slateDeep">
+                <span class="ring-cyber-sweep absolute inset-1 rounded-full"></span>
+                <span class="h-3.5 w-3.5 rounded-full bg-black ring-1 ring-slate-700"></span>
+            </div>
+            <div class="flex flex-col">
+          <span class="font-display text-lg font-extrabold tracking-tight text-white">
+            Kgc <span class="text-cyanBomb">Island 2</span>
+          </span>
+                <span class="font-mono text-[10px] uppercase tracking-widest text-slate-400">Origin & Dynamic Engine</span>
+            </div>
+        </a>
+
+        <!-- Desktop Jump Links -->
+        <nav class="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex">
+            <a href="#features" class="transition hover:text-cyanBomb">Features</a>
+            <a href="#origin-ai" class="transition hover:text-cyanBomb">Origin AI</a>
+            <a href="#themes" class="transition hover:text-cyanBomb">Themes</a>
+            <a href="#setup-guide" class="transition hover:text-cyanBomb">Setup Guide</a>
+        </nav>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2.5">
+            <a href="#download-hub"
+               class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyanBomb to-sky-400 px-4 py-2 text-xs font-bold text-black shadow-lg shadow-cyanBomb/25 transition hover:scale-105 hover:brightness-110 active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                </svg>
+                <span>Download APK</span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<!-- 2. HERO SECTION & INTERACTIVE PUNCH-HOLE SIMULATOR -->
+<main>
+    <section class="relative overflow-hidden pt-10 pb-20 sm:pt-16 lg:pt-20 lg:pb-28">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+
+                <!-- Left Column: Copy, Telemetry Badges & Direct APK CTA -->
+                <div class="lg:col-span-7">
+                    <!-- Telemetry Pill -->
+                    <div class="mb-6 inline-flex flex-wrap items-center gap-2 rounded-full border border-cyanBomb/30 bg-slateDeep/90 px-3.5 py-1.5 shadow-inner">
+                        <span class="h-2 w-2 animate-pulse rounded-full bg-emeraldNeon"></span>
+                        <span class="font-mono text-xs font-semibold text-cyanBomb">v2.0.0 • Android 10–15+ (API 29–35)</span>
+                        <span class="text-slate-600">|</span>
+                        <span class="font-mono text-xs text-slate-300">~18.4 MB APK</span>
+                    </div>
+
+                    <h1 class="font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">
+                        Your Camera Cutout, Reborn as an
+                        <span class="bg-gradient-to-r from-cyanBomb via-sky-300 to-emeraldNeon bg-clip-text text-transparent">
+                Intelligent AI Hub.
+              </span>
+                    </h1>
+
+                    <p class="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                        <strong class="text-white">Kgc Island 2</strong> merges Apple’s fluid Dynamic Island animations with vivo’s proactive <span class="text-cyanBomb font-medium">Origin Island AI</span>. When idle, it shrinks into a <strong class="text-white">0% black-fill hollow circumference ring</strong> hugging your front camera lens—morphing on demand with 120Hz spring physics.
+                    </p>
+
+                    <!-- Primary CTA Group -->
+                    <div class="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+                        <a href="./downloads/kgc-island-2-v2.0.apk"
+                           download="kgc-island-2-v2.0.apk"
+                           onclick="triggerApkToast(event)"
+                           class="group inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-cyanBomb via-sky-400 to-emeraldNeon px-7 py-4 text-base font-extrabold text-black shadow-xl shadow-cyanBomb/25 transition hover:scale-[1.02] active:scale-[0.98]">
+                            <svg class="h-5 w-5 transition-transform group-hover:translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                            </svg>
+                            <span>Download APK (Direct)</span>
+                            <span class="rounded-lg bg-black/20 px-2 py-0.5 font-mono text-xs font-bold">v2.0.0</span>
+                        </a>
+
+                        <button type="button"
+                                onclick="openHostingModal()"
+                                class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-700/80 bg-slateDeep/80 px-5 py-4 text-sm font-semibold text-slate-200 backdrop-blur-md transition hover:border-cyanBomb/50 hover:text-white">
+                            <svg class="h-4 w-4 text-cyanBomb" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Self-Hosting & APK Guide</span>
+                        </button>
+                    </div>
+
+                    <!-- Key Architectural Highlights Strip -->
+                    <div class="mt-9 grid grid-cols-3 gap-3 border-t border-slate-800/80 pt-6 sm:max-w-lg">
+                        <div>
+                            <div class="font-mono text-lg font-bold text-emeraldNeon sm:text-xl">0% CPU</div>
+                            <div class="text-xs text-slate-400">Zero-Polling Idle Engine</div>
+                        </div>
+                        <div>
+                            <div class="font-mono text-lg font-bold text-cyanBomb sm:text-xl">120Hz</div>
+                            <div class="text-xs text-slate-400">Hold & Drag Cutout Sync</div>
+                        </div>
+                        <div>
+                            <div class="font-mono text-lg font-bold text-crimsonGlow sm:text-xl">±2px</div>
+                            <div class="text-xs text-slate-400">AMOLED Burn-In Guard</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Interactive Phone Punch-Hole Simulator -->
+                <div class="lg:col-span-5">
+                    <div class="glass-card relative mx-auto max-w-md rounded-[2.25rem] p-5 sm:p-6">
+                        <div class="mb-4 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 font-mono text-xs font-semibold text-cyanBomb">
+                  <span class="h-2 w-2 rounded-full bg-cyanBomb animate-ping"></span>
+                  LIVE PUNCH-HOLE SIMULATOR
+                </span>
+                            <span id="sim-theme-badge" class="rounded-full border border-slate-700 bg-black/70 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
+                  Theme: Cyber Sweep
+                </span>
+                        </div>
+
+                        <!-- Virtual Android Phone Bezel -->
+                        <div class="relative mx-auto h-[420px] w-full max-w-[310px] overflow-hidden rounded-[2.6rem] border-[5px] border-slate-800 bg-gradient-to-b from-[#060911] via-[#0B1120] to-black shadow-2xl">
+                            <!-- Status Bar Time & Icons -->
+                            <div class="flex items-center justify-between px-6 pt-3.5 font-mono text-[11px] font-semibold text-slate-300">
+                                <span>9:41</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="inline-block h-2 w-2 rounded-full bg-emeraldNeon" title="Camera/Mic Privacy Guard"></span>
+                                    <span>5G</span>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+
+                            <!-- THE DYNAMIC / ORIGIN ISLAND OVERLAY (Clickable & Morphing) -->
+                            <div class="absolute inset-x-0 top-2.5 z-30 flex justify-center px-3">
+                                <div id="virtual-island"
+                                     onclick="cycleSimulatorMode()"
+                                     title="Tap to morph island state!"
+                                     class="island-spring ring-cyber-sweep relative flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full select-none">
+
+                                    <!-- Physical Front Camera Lens (Always Visible in Idle Hollow Mode) -->
+                                    <div id="camera-lens" class="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#05070B] ring-1 ring-slate-800">
+                                        <div class="h-2.5 w-2.5 rounded-full bg-gradient-to-tr from-sky-950 via-cyan-900 to-slate-900"></div>
+                                    </div>
+
+                                    <!-- Dynamic Content Container (Populated by JS per mode) -->
+                                    <div id="island-content" class="hidden w-full"></div>
+                                </div>
+                            </div>
+
+                            <!-- Simulated Phone Home Screen Wallpaper & Widgets -->
+                            <div class="mt-14 px-5">
+                                <!-- Subtle Spirit-Bomb / Cyber Wallpaper Glow -->
+                                <div class="pointer-events-none absolute top-16 left-1/2 h-36 w-36 -translate-x-1/2 rounded-full bg-cyanBomb/10 blur-2xl"></div>
+
+                                <div class="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-3.5 backdrop-blur-md">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">Active State</span>
+                                        <span id="sim-state-label" class="font-mono text-[11px] font-bold text-cyanBomb">IDLE_HOLLOW_RING</span>
+                                    </div>
+                                    <p id="sim-state-desc" class="mt-1.5 text-xs leading-relaxed text-slate-300">
+                                        0% black fill inside the ring. Only the glowing circumference wraps around your camera cutout. Tap the camera hole or buttons below!
+                                    </p>
+                                </div>
+
+                                <!-- Quick Interactive Toggles Inside Phone Screen -->
+                                <div class="mt-3 grid grid-cols-4 gap-2">
+                                    <button type="button" onclick="togglePhoneQuickTile(this, 'Torch')" class="flex flex-col items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-[10px] text-slate-300 transition hover:border-cyanBomb/50">
+                                        <span class="text-sm">🔦</span>
+                                        <span>Torch</span>
+                                    </button>
+                                    <button type="button" onclick="togglePhoneQuickTile(this, 'BT')" class="flex flex-col items-center gap-1 rounded-xl border border-cyanBomb/40 bg-cyanBomb/15 p-2 text-[10px] text-cyanBomb transition">
+                                        <span class="text-sm">ᛒ</span>
+                                        <span>BT On</span>
+                                    </button>
+                                    <button type="button" onclick="togglePhoneQuickTile(this, 'Rotate')" class="flex flex-col items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-[10px] text-slate-300 transition hover:border-cyanBomb/50">
+                                        <span class="text-sm">🔄</span>
+                                        <span>Rotate</span>
+                                    </button>
+                                    <button type="button" onclick="togglePhoneQuickTile(this, 'Ring')" class="flex flex-col items-center gap-1 rounded-xl border border-emeraldNeon/40 bg-emeraldNeon/15 p-2 text-[10px] text-emeraldNeon transition">
+                                        <span class="text-sm">🔔</span>
+                                        <span>Sound</span>
+                                    </button>
+                                </div>
+
+                                <!-- Bottom Crimson Ronin Accent Line -->
+                                <div class="mt-6 flex items-center justify-between rounded-xl border border-crimsonGlow/25 bg-crimsonGlow/5 px-3 py-2">
+                                    <span class="font-mono text-[10px] text-crimsonGlow">Gesture: Swipe Up / Diagonal</span>
+                                    <button type="button" onclick="setSimMode('idle')" class="font-mono text-[10px] font-bold text-white underline decoration-crimsonGlow">
+                                        Tuck to Hole
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Simulator Mode Selector Pills -->
+                        <div class="mt-5">
+                            <div class="mb-2 text-center font-mono text-[11px] text-slate-400">Select Island Mode to Preview Morph:</div>
+                            <div class="flex flex-wrap justify-center gap-1.5">
+                                <button type="button" data-mode="idle" onclick="setSimMode('idle')" class="sim-btn rounded-full border border-cyanBomb bg-cyanBomb/20 px-3 py-1.5 text-xs font-semibold text-cyanBomb transition">
+                                    Idle Hollow Ring
+                                </button>
+                                <button type="button" data-mode="spotify" onclick="setSimMode('spotify')" class="sim-btn rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-emeraldNeon/60">
+                                    Spotify Media Card
+                                </button>
+                                <button type="button" data-mode="split" onclick="setSimMode('split')" class="sim-btn rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-cyanBomb/60">
+                                    Split Island + Quick Tools
+                                </button>
+                                <button type="button" data-mode="charging" onclick="setSimMode('charging')" class="sim-btn rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-emeraldNeon/60">
+                                    SuperVOOC Charging 6.5s
+                                </button>
+                                <button type="button" data-mode="origin" onclick="setSimMode('origin')" class="sim-btn rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-purple-400/60">
+                                    Origin AI Copy & Go
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. CORE FEATURE SHOWCASE (BENTO GRID) -->
+    <section id="features" class="border-t border-slate-900 bg-slateDeep/40 py-20 sm:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+                <span class="font-mono text-xs font-bold uppercase tracking-widest text-cyanBomb">46+ Engineered Capabilities</span>
+                <h2 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">
+                    Everything Dynamic Island Does—Plus Origin AI Superpowers.
+                </h2>
+                <p class="mt-3 text-base text-slate-400">
+                    Built natively in Kotlin & Jetpack Compose using <code class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-cyanBomb">TYPE_ACCESSIBILITY_OVERLAY</code> so it floats above every app, lockscreen gesture, and landscape game.
+                </p>
+            </div>
+
+            <!-- Bento Grid -->
+            <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-12">
+
+                <!-- Bento 1: Dynamic Island Essentials -->
+                <div class="glass-card rounded-3xl p-6 sm:p-8 lg:col-span-6">
+                    <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-emeraldNeon/15 text-emeraldNeon ring-1 ring-emeraldNeon/30">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                </svg>
+              </span>
+                        <span class="rounded-full bg-emeraldNeon/10 px-3 py-1 font-mono text-xs font-semibold text-emeraldNeon">Media & Live Activities</span>
+                    </div>
+                    <h3 class="mt-5 font-display text-2xl font-bold text-white">Dynamic Island Essentials</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                        Real-time <code class="font-mono text-xs text-cyanBomb">MediaSessionManager</code> bridge for Spotify, YouTube Music, and system alerts without opening apps accidentally.
+                    </p>
+                    <ul class="mt-5 space-y-3 text-sm text-slate-300">
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emeraldNeon"></span>
+                            <span><strong class="text-white">Interactive Media Card & Scrubbing:</strong> Tap the pill to expand Play/Pause, Next/Prev, and an interactive progress seek slider.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emeraldNeon"></span>
+                            <span><strong class="text-white">Active Call & Delivery Timers:</strong> Live call duration, inline message reply, and multi-stage order/navigation ETA bars.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emeraldNeon"></span>
+                            <span><strong class="text-white">6.5s SuperVOOC Charging Pill:</strong> Configurable 5–8s neon charging animation with live percentage and wattage telemetry.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Bento 2: Origin Island AI & Productivity -->
+                <div id="origin-ai" class="glass-card rounded-3xl p-6 sm:p-8 lg:col-span-6">
+                    <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-cyanBomb/15 text-cyanBomb ring-1 ring-cyanBomb/30">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </span>
+                        <span class="rounded-full bg-cyanBomb/10 px-3 py-1 font-mono text-xs font-semibold text-cyanBomb">Origin Island AI Engine</span>
+                    </div>
+                    <h3 class="mt-5 font-display text-2xl font-bold text-white">Origin Island AI & Productivity</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                        On-device regex pre-filtering + Google ML Kit OCR & Entity Extraction queries your real installed <code class="font-mono text-xs text-cyanBomb">PackageManager</code> apps with zero dummy placeholders.
+                    </p>
+                    <ul class="mt-5 space-y-3 text-sm text-slate-300">
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-cyanBomb"></span>
+                            <span><strong class="text-white">Drag & Go + AI Intent Wheel:</strong> Drag text, links, or images onto the cutout to route directly into WhatsApp, Maps, Gmail, or Translate.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-cyanBomb"></span>
+                            <span><strong class="text-white">Copy & Go Smart Clipboard:</strong> Instantly detects OTPs, tracking IDs, addresses, and URLs with 1-tap action chips.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-cyanBomb"></span>
+                            <span><strong class="text-white">Snap & Go + File Stash (Dropzone):</strong> Stash snippets and screenshots in a temporary holding tray and drop them across apps.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Bento 3: Hardware & Customization -->
+                <div class="glass-card rounded-3xl p-6 sm:p-8 lg:col-span-7">
+                    <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/30">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+              </span>
+                        <span class="rounded-full bg-purple-500/10 px-3 py-1 font-mono text-xs font-semibold text-purple-300">Hardware Precision</span>
+                    </div>
+                    <h3 class="mt-5 font-display text-2xl font-bold text-white">Hardware Cutout & Quick Toggles</h3>
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div class="rounded-2xl border border-slate-800 bg-black/50 p-4">
+                            <div class="font-mono text-xs font-bold text-cyanBomb">0% BLACK FILL IDLE</div>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-300">
+                                Transparent hollow circumference ring wraps tightly around your physical lens without blocking screen pixels.
+                            </p>
+                        </div>
+                        <div class="rounded-2xl border border-slate-800 bg-black/50 p-4">
+                            <div class="font-mono text-xs font-bold text-emeraldNeon">120HZ HOLD & DRAG</div>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-300">
+                                Long-press and drag the ring anywhere on screen; saves separate Portrait & Landscape coordinates automatically.
+                            </p>
+                        </div>
+                        <div class="rounded-2xl border border-slate-800 bg-black/50 p-4">
+                            <div class="font-mono text-xs font-bold text-amber-400">DIRECT QUICK TOGGLES</div>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-300">
+                                One-tap Torch, silent Bluetooth toggle, Auto-Rotate, and Sound/Vibrate/Silent cycle without pulling down the shade.
+                            </p>
+                        </div>
+                        <div class="rounded-2xl border border-slate-800 bg-black/50 p-4">
+                            <div class="font-mono text-xs font-bold text-pink-400">SPLIT-ISLAND + PINNED APPS</div>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-300">
+                                Detached side circle swaps background tasks or launches up to 6 pinned favorite apps in a single tap.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bento 4: Battery & OLED Guard -->
+                <div class="glass-card rounded-3xl p-6 sm:p-8 lg:col-span-5">
+                    <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-crimsonGlow/15 text-crimsonGlow ring-1 ring-crimsonGlow/30">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </span>
+                        <span class="rounded-full bg-crimsonGlow/10 px-3 py-1 font-mono text-xs font-semibold text-crimsonGlow">Battery & Display Guard</span>
+                    </div>
+                    <h3 class="mt-5 font-display text-2xl font-bold text-white">Zero-Polling & OLED Burn-In Protection</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                        Engineered for 24/7 daily use without waking your CPU or degrading AMOLED panels.
+                    </p>
+                    <div class="mt-5 space-y-3">
+                        <div class="flex items-center justify-between rounded-xl border border-slate-800/90 bg-black/60 px-4 py-3">
+                            <span class="text-xs font-medium text-slate-300">Idle CPU Wakeups</span>
+                            <span class="font-mono text-xs font-bold text-emeraldNeon">0.0% (Push Callbacks)</span>
+                        </div>
+                        <div class="flex items-center justify-between rounded-xl border border-slate-800/90 bg-black/60 px-4 py-3">
+                            <span class="text-xs font-medium text-slate-300">Screen-Off Hibernation</span>
+                            <span class="font-mono text-xs font-bold text-cyanBomb">View.GONE + 0 FPS</span>
+                        </div>
+                        <div class="flex items-center justify-between rounded-xl border border-slate-800/90 bg-black/60 px-4 py-3">
+                            <span class="text-xs font-medium text-slate-300">OLED Pixel Shift</span>
+                            <span class="font-mono text-xs font-bold text-crimsonGlow">±2px Every 3 Mins</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. INTERACTIVE CUTOUT RING & THEME GALLERY -->
+    <section id="themes" class="py-20 sm:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                    <span class="font-mono text-xs font-bold uppercase tracking-widest text-cyanBomb">Custom Circumference Auras</span>
+                    <h2 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">
+                        Cutout Ring & Theme Gallery
+                    </h2>
+                    <p class="mt-2 max-w-2xl text-sm text-slate-400 sm:text-base">
+                        Click any theme below to preview its live circumference animation both on the card and inside the <strong class="text-white">Hero Phone Simulator</strong> above.
+                    </p>
+                </div>
+                <a href="#" class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-cyanBomb hover:underline">
+                    <span>Jump to Hero Phone Preview</span>
+                    <span>↑</span>
+                </a>
+            </div>
+
+            <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+                <!-- Theme 1: Cyber Neon Sweep -->
+                <button type="button"
+                        onclick="applyRingTheme('ring-cyber-sweep', 'Cyber Sweep', this)"
+                        class="theme-card glass-card group flex flex-col items-center rounded-3xl border-cyanBomb/60 p-6 text-center ring-2 ring-cyanBomb/40">
+                    <div class="relative my-3 flex h-20 w-20 items-center justify-center rounded-full bg-black">
+                        <span class="ring-cyber-sweep absolute inset-2 rounded-full"></span>
+                        <span class="h-10 w-10 rounded-full bg-[#070B14] ring-1 ring-slate-800"></span>
+                    </div>
+                    <h3 class="mt-3 font-display text-base font-bold text-white">Cyber Neon Sweep</h3>
+                    <p class="mt-1 text-xs text-slate-400">360° rotating cyan-indigo-emerald gradient aura.</p>
+                    <span class="mt-4 rounded-full bg-cyanBomb/15 px-3 py-1 font-mono text-[10px] font-bold text-cyanBomb">ACTIVE PREVIEW</span>
+                </button>
+
+                <!-- Theme 2: Spirit Bomb Energy Orb -->
+                <button type="button"
+                        onclick="applyRingTheme('ring-spirit-bomb', 'Spirit Bomb Orb', this)"
+                        class="theme-card glass-card group flex flex-col items-center rounded-3xl p-6 text-center">
+                    <div class="relative my-3 flex h-20 w-20 items-center justify-center rounded-full bg-black">
+                        <span class="ring-spirit-bomb absolute inset-3 rounded-full"></span>
+                        <span class="h-10 w-10 rounded-full bg-[#070B14] ring-1 ring-sky-900"></span>
+                    </div>
+                    <h3 class="mt-3 font-display text-base font-bold text-white">Spirit Bomb Energy Orb</h3>
+                    <p class="mt-1 text-xs text-slate-400">Electric blue plasma halo pulsing around the camera lens.</p>
+                    <span class="mt-4 rounded-full bg-slate-800 px-3 py-1 font-mono text-[10px] font-semibold text-slate-300 group-hover:bg-cyanBomb/15 group-hover:text-cyanBomb">Click to Preview</span>
+                </button>
+
+                <!-- Theme 3: Crimson Ronin Aura -->
+                <button type="button"
+                        onclick="applyRingTheme('ring-crimson-ronin', 'Crimson Ronin', this)"
+                        class="theme-card glass-card group flex flex-col items-center rounded-3xl p-6 text-center">
+                    <div class="relative my-3 flex h-20 w-20 items-center justify-center rounded-full bg-black">
+                        <span class="ring-crimson-ronin absolute inset-3 rounded-full"></span>
+                        <span class="h-10 w-10 rounded-full bg-[#070B14] ring-1 ring-red-950"></span>
+                    </div>
+                    <h3 class="mt-3 font-display text-base font-bold text-white">Crimson Ronin Aura</h3>
+                    <p class="mt-1 text-xs text-slate-400">Deep katana-red neon glow for pure AMOLED contrast.</p>
+                    <span class="mt-4 rounded-full bg-slate-800 px-3 py-1 font-mono text-[10px] font-semibold text-slate-300 group-hover:bg-crimsonGlow/15 group-hover:text-crimsonGlow">Click to Preview</span>
+                </button>
+
+                <!-- Theme 4: Battery Level Arc -->
+                <button type="button"
+                        onclick="applyRingTheme('ring-battery-arc', 'Battery Level Arc', this)"
+                        class="theme-card glass-card group flex flex-col items-center rounded-3xl p-6 text-center">
+                    <div class="relative my-3 flex h-20 w-20 items-center justify-center rounded-full bg-black">
+                        <span class="ring-battery-arc absolute inset-2 rounded-full"></span>
+                        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[#070B14] font-mono text-[10px] font-bold text-emeraldNeon ring-1 ring-slate-800">84%</span>
+                    </div>
+                    <h3 class="mt-3 font-display text-base font-bold text-white">Battery Level Arc</h3>
+                    <p class="mt-1 text-xs text-slate-400">Live 360° circular battery gauge synced to system power.</p>
+                    <span class="mt-4 rounded-full bg-slate-800 px-3 py-1 font-mono text-[10px] font-semibold text-slate-300 group-hover:bg-emeraldNeon/15 group-hover:text-emeraldNeon">Click to Preview</span>
+                </button>
+
+                <!-- Theme 5: Minimal Stealth Ring -->
+                <button type="button"
+                        onclick="applyRingTheme('ring-stealth-minimal', 'Stealth Minimal', this)"
+                        class="theme-card glass-card group flex flex-col items-center rounded-3xl p-6 text-center">
+                    <div class="relative my-3 flex h-20 w-20 items-center justify-center rounded-full bg-black">
+                        <span class="ring-stealth-minimal absolute inset-3 rounded-full"></span>
+                        <span class="h-10 w-10 rounded-full bg-[#070B14] ring-1 ring-slate-800"></span>
+                    </div>
+                    <h3 class="mt-3 font-display text-base font-bold text-white">Minimal Stealth Ring</h3>
+                    <p class="mt-1 text-xs text-slate-400">0 FPS static hairline ring that lights up only on events.</p>
+                    <span class="mt-4 rounded-full bg-slate-800 px-3 py-1 font-mono text-[10px] font-semibold text-slate-300 group-hover:bg-slate-700 group-hover:text-white">Click to Preview</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. STEP-BY-STEP ANDROID INSTALLATION & PERMISSION GUIDE -->
+    <section id="setup-guide" class="border-t border-slate-900 bg-slateDeep/40 py-20 sm:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-3xl text-center">
+                <span class="font-mono text-xs font-bold uppercase tracking-widest text-emeraldNeon">2-Minute Onboarding</span>
+                <h2 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">
+                    Step-by-Step Android Installation & Setup
+                </h2>
+                <p class="mt-3 text-sm text-slate-400 sm:text-base">
+                    Kgc Island 2 requires zero root access. Follow these 4 steps inside the app’s Control Center to activate all features.
+                </p>
+            </div>
+
+            <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                <!-- Step 1 -->
+                <div class="glass-card relative rounded-3xl p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyanBomb font-mono text-sm font-extrabold text-black">
+                        01
+                    </div>
+                    <h3 class="mt-4 font-display text-lg font-bold text-white">Install APK Package</h3>
+                    <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                        Download <code class="font-mono text-cyanBomb">kgc-island-2-v2.0.apk</code>, tap the file in your browser or Files app, and enable <strong>"Allow from this source"</strong> when prompted by Android.
+                    </p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="glass-card relative rounded-3xl p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emeraldNeon font-mono text-sm font-extrabold text-black">
+                        02
+                    </div>
+                    <h3 class="mt-4 font-display text-lg font-bold text-white">Accessibility Overlay Engine</h3>
+                    <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                        In Kgc Island 2, tap <strong>Accessibility Overlay</strong> → Installed Apps → turn ON <strong>Kgc Island 2 Engine</strong> so the cutout ring renders over all apps.
+                    </p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="glass-card relative rounded-3xl p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-400 font-mono text-sm font-extrabold text-black">
+                        03
+                    </div>
+                    <h3 class="mt-4 font-display text-lg font-bold text-white">Notification & Media Bridge</h3>
+                    <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                        Tap <strong>Notification & Media Bridge</strong> and allow access so Spotify, YouTube Music, incoming calls, and delivery ETAs stream live into the island.
+                    </p>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="glass-card relative rounded-3xl p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-400 font-mono text-sm font-extrabold text-black">
+                        04
+                    </div>
+                    <h3 class="mt-4 font-display text-lg font-bold text-white">Write Settings & Battery</h3>
+                    <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                        Grant <strong>Modify System Settings</strong> (for 1-tap Auto-Rotate) and <strong>Unrestricted Battery</strong> so Android never kills the service in Recent Apps.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. DIRECT APK DOWNLOAD HUB & RELEASE NOTES -->
+    <section id="download-hub" class="py-20 sm:py-24">
+        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <div class="glass-card overflow-hidden rounded-[2rem] border border-cyanBomb/35 p-6 sm:p-10">
+                <div class="grid items-center gap-8 lg:grid-cols-12">
+                    <!-- Left Info -->
+                    <div class="lg:col-span-7">
+                        <div class="inline-flex items-center gap-2 rounded-full bg-emeraldNeon/15 px-3 py-1 font-mono text-xs font-bold text-emeraldNeon">
+                            <span>✓ VERIFIED CLEAN BUILD</span>
+                            <span>•</span>
+                            <span>NO ADS / NO TRACKERS</span>
+                        </div>
+                        <h2 class="mt-4 font-display text-3xl font-extrabold text-white sm:text-4xl">
+                            Download Kgc Island 2
+                        </h2>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                            Get the latest release APK directly. Includes Hollow Camera Cutout Ring, Spotify Scrubbing Card, Split-Island Quick Tools, and Origin AI Copy & Drag routing.
+                        </p>
+
+                        <!-- Technical Spec Matrix -->
+                        <div class="mt-6 grid grid-cols-2 gap-3 font-mono text-xs">
+                            <div class="rounded-xl border border-slate-800 bg-black/60 p-3">
+                                <div class="text-slate-400">Package ID</div>
+                                <div class="mt-0.5 font-bold text-white">com.kgc.island2</div>
+                            </div>
+                            <div class="rounded-xl border border-slate-800 bg-black/60 p-3">
+                                <div class="text-slate-400">Version & Size</div>
+                                <div class="mt-0.5 font-bold text-cyanBomb">v2.0.0 (~18.4 MB)</div>
+                            </div>
+                            <div class="rounded-xl border border-slate-800 bg-black/60 p-3">
+                                <div class="text-slate-400">OS Compatibility</div>
+                                <div class="mt-0.5 font-bold text-emeraldNeon">Android 10 – 15+ (API 29–35)</div>
+                            </div>
+                            <div class="rounded-xl border border-slate-800 bg-black/60 p-3">
+                                <div class="text-slate-400">CPU Architecture</div>
+                                <div class="mt-0.5 font-bold text-white">Universal (arm64-v8a / v7a)</div>
+                            </div>
+                        </div>
+
+                        <!-- Changelog -->
+                        <div class="mt-6 rounded-2xl border border-slate-800/90 bg-slate-950/70 p-4">
+                            <div class="font-mono text-xs font-bold uppercase tracking-wider text-cyanBomb">v2.0.0 Release Notes</div>
+                            <ul class="mt-2 space-y-1.5 text-xs text-slate-300">
+                                <li>• Added 0% black-fill hollow circumference ring when idle with 5 selectable glow styles.</li>
+                                <li>• Added Spotify card expansion with interactive seek bar + diagonal/upward swipe-to-hole gestures.</li>
+                                <li>• Added 120Hz Hold & Drag cutout calibration with independent Portrait & Landscape memory.</li>
+                                <li>• Added detached Split-Island bubble with direct Torch, Bluetooth, Auto-Rotate & Pinned Apps.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Right Download Action Card -->
+                    <div class="flex flex-col items-center justify-center rounded-3xl border border-slate-800 bg-black/75 p-6 text-center lg:col-span-5">
+                        <div class="relative flex h-20 w-20 items-center justify-center rounded-full bg-slateDeep">
+                            <span class="ring-cyber-sweep absolute inset-1.5 rounded-full"></span>
+                            <span class="h-9 w-9 rounded-full bg-black ring-1 ring-slate-700"></span>
+                        </div>
+
+                        <div class="mt-4 font-display text-xl font-extrabold text-white">kgc-island-2-v2.0.apk</div>
+                        <div class="mt-1 font-mono text-xs text-slate-400">Direct Binary • Signed APK</div>
+
+                        <a href="./downloads/kgc-island-2-v2.0.apk"
+                           download="kgc-island-2-v2.0.apk"
+                           onclick="triggerApkToast(event)"
+                           class="mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-cyanBomb to-emeraldNeon px-6 py-4 text-sm font-extrabold text-black shadow-lg shadow-cyanBomb/25 transition hover:scale-[1.02] active:scale-[0.98]">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                            </svg>
+                            <span>Download APK Now</span>
+                        </a>
+
+                        <button type="button"
+                                onclick="copyInstallCommand()"
+                                class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-4 py-2.5 font-mono text-[11px] text-slate-300 transition hover:border-cyanBomb/50 hover:text-white">
+                            <span>📋 Copy ADB Install Command</span>
+                        </button>
+
+                        <p class="mt-4 text-[11px] leading-relaxed text-slate-500">
+                            Hosting tip: Place your Android Studio <code class="text-slate-300">app-release.apk</code> inside <code class="text-cyanBomb">./downloads/kgc-island-2-v2.0.apk</code> before deploying to Netlify or Vercel.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="border-t border-slate-900 bg-black py-10">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
+        <div class="flex items-center gap-2.5">
+            <span class="h-3 w-3 rounded-full bg-cyanBomb"></span>
+            <span class="font-display text-sm font-bold text-white">Kgc Island 2</span>
+            <span class="font-mono text-xs text-slate-500">• Built for Android 10–15+</span>
+        </div>
+        <p class="text-xs text-slate-500">
+            Zero-Polling Accessibility & Notification Bridge • Pure AMOLED UI
+        </p>
+    </div>
+</footer>
+
+<!-- SELF-HOSTING & APK DEPLOYMENT MODAL -->
+<div id="hosting-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div class="glass-card relative w-full max-w-lg rounded-3xl border border-cyanBomb/40 p-6 sm:p-7">
+        <div class="flex items-center justify-between">
+            <h3 class="font-display text-xl font-bold text-white">How to Deploy Online with Your APK</h3>
+            <button type="button" onclick="closeHostingModal()" class="rounded-full bg-slate-800 p-2 text-slate-300 hover:text-white">
+                ✕
+            </button>
+        </div>
+        <div class="mt-4 space-y-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
+            <p>
+                <strong class="text-cyanBomb">Step 1 (Build APK):</strong> In Android Studio, click <code class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs">Build → Build Bundle(s) / APK(s) → Build APK(s)</code> to generate <code class="font-mono text-xs text-emeraldNeon">app-debug.apk</code> or <code class="font-mono text-xs text-emeraldNeon">app-release.apk</code>.
+            </p>
+            <p>
+                <strong class="text-cyanBomb">Step 2 (Folder Structure):</strong> Create a folder named <code class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs">downloads</code> right next to this <code class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs">index.html</code> file and rename your APK to <code class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-cyanBomb">kgc-island-2-v2.0.apk</code>.
+            </p>
+            <p>
+                <strong class="text-cyanBomb">Step 3 (Go Live Free):</strong> Drag and drop your project folder onto <strong>Netlify Drop</strong> or <strong>Vercel</strong>—your website and direct APK download link will be live globally in seconds!
+            </p>
+        </div>
+        <div class="mt-6 flex justify-end">
+            <button type="button" onclick="closeHostingModal()" class="rounded-xl bg-cyanBomb px-5 py-2.5 text-xs font-bold text-black">
+                Got It
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast-box" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-6 opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-3 rounded-2xl border border-cyanBomb/40 bg-slateDeep/95 px-4 py-3 text-xs font-medium text-white shadow-2xl backdrop-blur-xl">
+        <span class="h-2.5 w-2.5 rounded-full bg-emeraldNeon"></span>
+        <span id="toast-message">Starting download: kgc-island-2-v2.0.apk</span>
+    </div>
+</div>
+
+<!-- INTERACTIVE SIMULATOR & UI LOGIC -->
+<script>
+    const islandEl = document.getElementById('virtual-island');
+    const cameraLensEl = document.getElementById('camera-lens');
+    const islandContentEl = document.getElementById('island-content');
+    const stateLabelEl = document.getElementById('sim-state-label');
+    const stateDescEl = document.getElementById('sim-state-desc');
+    const themeBadgeEl = document.getElementById('sim-theme-badge');
+
+    let currentMode = 'idle';
+    let currentRingClass = 'ring-cyber-sweep';
+    let isPlaying = true;
+    const modeOrder = ['idle', 'spotify', 'split', 'charging', 'origin'];
+
+    function setSimMode(mode) {
+      currentMode = mode;
+
+      // Update active button styling
+      document.querySelectorAll('.sim-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-mode') === mode;
+        btn.className = isTarget
+          ? 'sim-btn rounded-full border border-cyanBomb bg-cyanBomb/20 px-3 py-1.5 text-xs font-semibold text-cyanBomb transition'
+          : 'sim-btn rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-cyanBomb/60';
+      });
+
+      // Reset base classes
+      islandEl.className = 'island-spring relative flex cursor-pointer items-center justify-center select-none';
+
+      if (mode === 'idle') {
+        islandEl.classList.add(currentRingClass);
+        islandEl.style.width = '34px';
+        islandEl.style.height = '34px';
+        islandEl.style.borderRadius = '9999px';
+        islandEl.style.backgroundColor = 'transparent';
+        islandEl.style.padding = '0';
+
+        cameraLensEl.classList.remove('hidden');
+        islandContentEl.classList.add('hidden');
+        islandContentEl.innerHTML = '';
+
+        stateLabelEl.textContent = 'IDLE_HOLLOW_RING';
+        stateLabelEl.className = 'font-mono text-[11px] font-bold text-cyanBomb';
+        stateDescEl.textContent = '0% black fill inside the ring. Only the glowing circumference wraps around your camera cutout. Tap the camera hole or buttons below!';
+      } else if (mode === 'spotify') {
+        islandEl.style.width = '276px';
+        islandEl.style.height = '136px';
+        islandEl.style.borderRadius = '28px';
+        islandEl.style.backgroundColor = '#000000';
+        islandEl.style.border = '1px solid rgba(56, 189, 248, 0.35)';
+        islandEl.style.boxShadow = '0 14px 35px rgba(0,0,0,0.9), 0 0 20px rgba(34, 197, 94, 0.18)';
+        islandEl.style.padding = '12px 14px';
+
+        cameraLensEl.classList.add('hidden');
+        islandContentEl.classList.remove('hidden');
+        islandContentEl.innerHTML = `
+          <div class="flex h-full w-full flex-col justify-between" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emeraldNeon to-cyanBomb text-base font-bold text-black">
+                ♫
+              </div>
+              <div class="min-w-0 flex-1 text-left">
+                <div class="truncate text-xs font-bold text-white">Midnight Cyberwave</div>
+                <div class="truncate text-[10px] text-slate-400">Spotify • Origin Bridge</div>
+              </div>
+              <div id="sim-wave" class="flex items-center gap-0.5 ${isPlaying ? '' : 'wave-paused'}">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+              </div>
+              <button type="button" onclick="setSimMode('idle')" title="Collapse to camera ring" class="ml-1 rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 hover:text-white">
+                ▲
+              </button>
+            </div>
+            <!-- Interactive Seek Bar -->
+            <div class="my-1.5">
+              <input type="range" min="0" max="100" value="64" class="h-1 w-full cursor-pointer accent-emeraldNeon" />
+              <div class="mt-0.5 flex justify-between font-mono text-[9px] text-slate-400">
+                <span>2:14</span>
+                <span>3:28</span>
+              </div>
+            </div>
+            <!-- Transport Controls -->
+            <div class="flex items-center justify-center gap-6 text-white">
+              <button type="button" onclick="showToast('Previous Track')" class="text-xs opacity-80 hover:opacity-100">⏮</button>
+              <button type="button" onclick="toggleSimPlay()" class="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-bold text-black">
+                ${isPlaying ? '❚❚' : '▶'}
+              </button>
+              <button type="button" onclick="showToast('Next Track')" class="text-xs opacity-80 hover:opacity-100">⏭</button>
+            </div>
+          </div>
+        `;
+
+        stateLabelEl.textContent = 'EXPANDED_MEDIA_CARD';
+        stateLabelEl.className = 'font-mono text-[11px] font-bold text-emeraldNeon';
+        stateDescEl.textContent = 'Tapping the music pill expands full playback controls & interactive scrubbing without accidentally launching Spotify.';
+      } else if (mode === 'split') {
+        islandEl.style.width = '248px';
+        islandEl.style.height = '38px';
+        islandEl.style.borderRadius = '9999px';
+        islandEl.style.backgroundColor = 'transparent';
+        islandEl.style.border = 'none';
+        islandEl.style.boxShadow = 'none';
+        islandEl.style.padding = '0';
+
+        cameraLensEl.classList.add('hidden');
+        islandContentEl.classList.remove('hidden');
+        islandContentEl.innerHTML = `
+          <div class="flex h-full w-full items-center justify-between gap-2" onclick="event.stopPropagation()">
+            <div onclick="setSimMode('spotify')" class="flex h-full flex-1 items-center justify-between rounded-full border border-slate-700 bg-black px-3 shadow-lg">
+              <div class="flex items-center gap-2 truncate">
+                <span class="h-2.5 w-2.5 rounded-full bg-emeraldNeon"></span>
+                <span class="truncate text-[11px] font-semibold text-white">Spotify • 2:14</span>
+              </div>
+              <div class="flex items-center gap-0.5">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+              </div>
+            </div>
+            <!-- Detached Side Circle -->
+            <button type="button" onclick="showToast('Opened Quick Tools & Pinned Apps Dock!')" title="Side Quick Options Bubble" class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-cyanBomb/60 bg-black text-xs text-cyanBomb shadow-lg hover:scale-105">
+              ⚙
+            </button>
+          </div>
+        `;
+
+        stateLabelEl.textContent = 'COMPACT_SPLIT_BUBBLE';
+        stateLabelEl.className = 'font-mono text-[11px] font-bold text-cyanBomb';
+        stateDescEl.textContent = 'Dual Split-Island renders a detached side circle beside your active pill for instant Quick Toggles or background task swapping.';
+      } else if (mode === 'charging') {
+        islandEl.style.width = '226px';
+        islandEl.style.height = '38px';
+        islandEl.style.borderRadius = '9999px';
+        islandEl.style.backgroundColor = '#000000';
+        islandEl.style.border = '1px solid rgba(34, 197, 94, 0.55)';
+        islandEl.style.boxShadow = '0 0 22px rgba(34, 197, 94, 0.35)';
+        islandEl.style.padding = '0 14px';
+
+        cameraLensEl.classList.add('hidden');
+        islandContentEl.classList.remove('hidden');
+        islandContentEl.innerHTML = `
+          <div class="flex w-full items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-bold text-emeraldNeon">
+              <span>⚡</span>
+              <span>88% SuperVOOC</span>
+            </span>
+            <span class="font-mono text-[10px] text-slate-300">6.5s</span>
+          </div>
+        `;
+
+        stateLabelEl.textContent = 'CHARGING_TELEMETRY_6.5S';
+        stateLabelEl.className = 'font-mono text-[11px] font-bold text-emeraldNeon';
+        stateDescEl.textContent = 'Displays live charging wattage and percentage for 6.5 seconds before smoothly collapsing back into the hollow camera ring.';
+      } else if (mode === 'origin') {
+        islandEl.style.width = '268px';
+        islandEl.style.height = '96px';
+        islandEl.style.borderRadius = '24px';
+        islandEl.style.backgroundColor = '#000000';
+        islandEl.style.border = '1px solid rgba(56, 189, 248, 0.45)';
+        islandEl.style.boxShadow = '0 12px 30px rgba(0,0,0,0.9), 0 0 20px rgba(56, 189, 248, 0.22)';
+        islandEl.style.padding = '10px 12px';
+
+        cameraLensEl.classList.add('hidden');
+        islandContentEl.classList.remove('hidden');
+        islandContentEl.innerHTML = `
+          <div class="flex h-full w-full flex-col justify-between text-left" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] font-bold text-cyanBomb">✨ ORIGIN AI • COPY & GO</span>
+              <button type="button" onclick="setSimMode('idle')" class="text-[10px] text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div class="truncate font-mono text-[11px] text-slate-200">"Secunderabad, Telangana 500003"</div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="showToast('Routing address to Google Maps...')" class="rounded-full bg-cyanBomb/20 px-2.5 py-1 text-[10px] font-bold text-cyanBomb">📍 Maps</button>
+              <button type="button" onclick="showToast('Sharing via WhatsApp...')" class="rounded-full bg-emeraldNeon/20 px-2.5 py-1 text-[10px] font-bold text-emeraldNeon">💬 WhatsApp</button>
+              <button type="button" onclick="showToast('Saved to Dropzone Stash!')" class="rounded-full bg-slate-800 px-2.5 py-1 text-[10px] font-semibold text-slate-200">📌 Stash</button>
+            </div>
+          </div>
+        `;
+
+        stateLabelEl.textContent = 'ORIGIN_AI_INTENT_WHEEL';
+        stateLabelEl.className = 'font-mono text-[11px] font-bold text-cyanBomb';
+        stateDescEl.textContent = 'ML Kit Entity Extraction parses copied addresses, links, and OTPs in real time and offers 1-tap routing to your installed apps.';
+      }
+    }
+
+    function cycleSimulatorMode() {
+      const nextIdx = (modeOrder.indexOf(currentMode) + 1) % modeOrder.length;
+      setSimMode(modeOrder[nextIdx]);
+    }
+
+    function toggleSimPlay() {
+      isPlaying = !isPlaying;
+      setSimMode('spotify');
+    }
+
+    function applyRingTheme(ringClass, label, cardBtn) {
+      currentRingClass = ringClass;
+      themeBadgeEl.textContent = `Theme: ${label}`;
+
+      // Highlight selected theme card
+      document.querySelectorAll('.theme-card').forEach(card => {
+        card.classList.remove('border-cyanBomb/60', 'ring-2', 'ring-cyanBomb/40');
+        const badge = card.querySelector('span:last-child');
+        if (badge) {
+          badge.textContent = 'Click to Preview';
+          badge.className = 'mt-4 rounded-full bg-slate-800 px-3 py-1 font-mono text-[10px] font-semibold text-slate-300';
+        }
+      });
+
+      cardBtn.classList.add('border-cyanBomb/60', 'ring-2', 'ring-cyanBomb/40');
+      const activeBadge = cardBtn.querySelector('span:last-child');
+      if (activeBadge) {
+        activeBadge.textContent = 'ACTIVE PREVIEW';
+        activeBadge.className = 'mt-4 rounded-full bg-cyanBomb/15 px-3 py-1 font-mono text-[10px] font-bold text-cyanBomb';
+      }
+
+      // Switch simulator to idle so user immediately sees the new ring style
+      setSimMode('idle');
+      showToast(`Applied "${label}" to Hero Simulator`);
+    }
+
+    function togglePhoneQuickTile(btn, name) {
+      const active = btn.classList.toggle('border-cyanBomb/50');
+      btn.classList.toggle('bg-cyanBomb/15');
+      showToast(`${name} toggled directly in-place`);
+    }
+
+    function openHostingModal() {
+      const modal = document.getElementById('hosting-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHostingModal() {
+      const modal = document.getElementById('hosting-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      box.classList.remove('translate-y-6', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-6', 'opacity-0');
+      }, 3200);
+    }
+
+    function triggerApkToast() {
+      showToast('Downloading kgc-island-2-v2.0.apk (Place APK in ./downloads/ when hosting)');
+    }
+
+    function copyInstallCommand() {
+      const cmd = 'adb install -r kgc-island-2-v2.0.apk';
+      const tempInput = document.createElement('input');
+      tempInput.value = cmd;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Copied: adb install -r kgc-island-2-v2.0.apk');
+    }
+</script>
+</body>
+</html>
