@@ -4,28 +4,23 @@ import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas as ComposeCanvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -37,901 +32,551 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kgc.island2.engine.IslandStateEngine
 import com.kgc.island2.model.*
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.ui.graphics.drawscope.rotate
 
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IslandOverlayScreen(
-    onLaunchTargetApp: (TargetAppInfo, String) -> Unit,
-    onPasteClipboard: (String) -> Unit,
-    onExecutePendingIntent: (PendingIntent?) -> Unit,
     onToggleTorch: () -> Unit = {},
     onToggleBluetooth: () -> Unit = {},
-    onToggleHotspot: () -> Unit = {},
     onToggleAutoRotate: () -> Unit = {},
     onCycleRingerMode: () -> Unit = {},
-    onAdjustMediaVolume: (Int) -> Unit = {},
-    onDragReposition: (Float, Float) -> Unit = { _, _ -> },
+    onVolumeChange: (Float) -> Unit = {},
+    onBrightnessChange: (Float) -> Unit = {},
+    onDragReposition: (Int, Int) -> Unit = { _, _ -> },
     onDragRepositionEnd: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("kgc_island2_prefs", Context.MODE_PRIVATE) }
+    val view = LocalView.current
 
     val displayMode by IslandStateEngine.displayMode.collectAsState()
     val primarySlot by IslandStateEngine.primarySlot.collectAsState()
     val secondarySlot by IslandStateEngine.secondarySlot.collectAsState()
     val privacyState by IslandStateEngine.privacyState.collectAsState()
     val quickTiles by IslandStateEngine.quickTileStates.collectAsState()
-    val burnInOffset by IslandStateEngine.burnInOffset.collectAsState()
-    val stashItems by IslandStateEngine.stashItems.collectAsState()
-    val clipboardHistory by IslandStateEngine.clipboardHistory.collectAsState()
     val cutoutConfig by IslandStateEngine.cutoutConfig.collectAsState()
+    val burnInOffset by IslandStateEngine.burnInOffset.collectAsState()
+    val clipboardHistory by IslandStateEngine.clipboardHistory.collectAsState()
+    val dragTargets by IslandStateEngine.dragTargetApps.collectAsState()
+    val pinnedShortcuts by IslandStateEngine.pinnedShortcuts.collectAsState()
+    val isInteractive by IslandStateEngine.isScreenInteractive.collectAsState()
 
-    var themeStyle by remember {
-        mutableStateOf(prefs.getString("idle_theme_style", "UCHIHA_EYES_VISOR").orEmpty())
-    }
-    var colorPalette by remember {
-        mutableStateOf(prefs.getString("idle_color_palette", "CRIMSON_BLAZE").orEmpty())
-    }
-    var isIdleTextEnabled by remember {
-        mutableStateOf(prefs.getBoolean("idle_text_enabled", false))
-    }
-    var idleCustomText by remember {
-        mutableStateOf(prefs.getString("idle_custom_text", "GIRI | KGC ISLAND 2").orEmpty())
-    }
+    val circleSize = cutoutConfig.idleCircleSizeDp.coerceIn(22, 54)
 
-    DisposableEffect(prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ ->
-            themeStyle = sp.getString("idle_theme_style", "UCHIHA_EYES_VISOR").orEmpty()
-            colorPalette = sp.getString("idle_color_palette", "CRIMSON_BLAZE").orEmpty()
-            isIdleTextEnabled = sp.getBoolean("idle_text_enabled", false)
-            idleCustomText = sp.getString("idle_custom_text", "GIRI | KGC ISLAND 2").orEmpty()
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    val idleWidthDp = if (cutoutConfig.idleTickerEnabled && cutoutConfig.idleTickerText.isNotBlank()) {
+        156.dp
+    } else {
+        circleSize.dp
     }
 
-    val isVisorTheme = themeStyle == "UCHIHA_EYES_VISOR" ||
-            themeStyle == "GOJO_INFINITY_EYES" ||
-            themeStyle == "SHADOW_MONARCH_EYES"
-    val isSpiritBombCutout = themeStyle == "SPIRIT_BOMB_CUTOUT"
-
-    val transition = updateTransition(targetState = displayMode, label = "island_morph")
-
-    val totalWidth by transition.animateDp(
-        transitionSpec = { spring(dampingRatio = 0.74f, stiffness = 360f) },
-        label = "width"
-    ) { mode ->
-        when (mode) {
-            IslandDisplayMode.IDLE -> {
-                when {
-                    isIdleTextEnabled && idleCustomText.isNotBlank() -> 185.dp
-                    isVisorTheme -> 132.dp
-                    isSpiritBombCutout -> (cutoutConfig.idleCircleSizeDp + 26).dp
-                    privacyState.isCameraActive || privacyState.isMicActive -> (cutoutConfig.idleCircleSizeDp + 18).dp
-                    else -> cutoutConfig.idleCircleSizeDp.dp
-                }
-            }
-            IslandDisplayMode.COMPACT_SINGLE -> 215.dp
-            IslandDisplayMode.COMPACT_SPLIT -> 266.dp
-            IslandDisplayMode.EXPANDED_CARD,
-            IslandDisplayMode.ORIGIN_DRAG_WHEEL,
-            IslandDisplayMode.QUICK_TOOLS -> 356.dp
-        }
+    val targetWidth: Dp = when (displayMode) {
+        IslandDisplayMode.HIDDEN -> 26.dp
+        IslandDisplayMode.IDLE -> idleWidthDp
+        IslandDisplayMode.COMPACT_SINGLE -> 225.dp
+        IslandDisplayMode.COMPACT_SPLIT -> 284.dp
+        IslandDisplayMode.EXPANDED_CARD,
+        IslandDisplayMode.ORIGIN_DRAG_WHEEL,
+        IslandDisplayMode.QUICK_TOOLS -> 356.dp
     }
 
-    val totalHeight by transition.animateDp(
-        transitionSpec = { spring(dampingRatio = 0.74f, stiffness = 360f) },
-        label = "height"
-    ) { mode ->
-        when (mode) {
-            IslandDisplayMode.IDLE -> {
-                when {
-                    isSpiritBombCutout -> (cutoutConfig.idleCircleSizeDp + 58).dp
-                    isVisorTheme -> 40.dp
-                    isIdleTextEnabled && idleCustomText.isNotBlank() -> 34.dp
-                    else -> cutoutConfig.idleCircleSizeDp.dp
-                }
-            }
+    val targetHeight: Dp = when (displayMode) {
+        IslandDisplayMode.HIDDEN -> 26.dp
+        IslandDisplayMode.IDLE -> circleSize.dp
+        IslandDisplayMode.COMPACT_SINGLE,
+        IslandDisplayMode.COMPACT_SPLIT -> 38.dp
+        IslandDisplayMode.EXPANDED_CARD -> 208.dp
+        IslandDisplayMode.ORIGIN_DRAG_WHEEL -> 185.dp
+        IslandDisplayMode.QUICK_TOOLS -> 224.dp
+    }
+
+    val animatedWidth by animateDpAsState(
+        targetValue = targetWidth,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "island_w"
+    )
+    val animatedHeight by animateDpAsState(
+        targetValue = targetHeight,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "island_h"
+    )
+
+    val cornerRadius by animateDpAsState(
+        targetValue = when (displayMode) {
+            IslandDisplayMode.HIDDEN,
+            IslandDisplayMode.IDLE -> (circleSize / 2).dp
             IslandDisplayMode.COMPACT_SINGLE,
-            IslandDisplayMode.COMPACT_SPLIT -> 38.dp
-            IslandDisplayMode.EXPANDED_CARD,
-            IslandDisplayMode.ORIGIN_DRAG_WHEEL,
-            IslandDisplayMode.QUICK_TOOLS -> 212.dp
-        }
-    }
+            IslandDisplayMode.COMPACT_SPLIT -> 22.dp
+            else -> 28.dp
+        },
+        animationSpec = tween(220),
+        label = "corner_r"
+    )
 
-    val cornerRadius by transition.animateDp(
-        transitionSpec = { spring(dampingRatio = 0.78f, stiffness = 400f) },
-        label = "corner"
-    ) { mode ->
-        when (mode) {
-            IslandDisplayMode.IDLE,
-            IslandDisplayMode.COMPACT_SINGLE,
-            IslandDisplayMode.COMPACT_SPLIT -> 50.dp
-            IslandDisplayMode.EXPANDED_CARD,
-            IslandDisplayMode.ORIGIN_DRAG_WHEEL,
-            IslandDisplayMode.QUICK_TOOLS -> 32.dp
-        }
-    }
+    val containerBgColor by animateColorAsState(
+        targetValue = when (displayMode) {
+            IslandDisplayMode.HIDDEN -> Color.Transparent
+            IslandDisplayMode.IDLE -> if (cutoutConfig.idleTickerEnabled) Color(0xCC060911) else Color.Transparent
+            else -> Color(0xF7070A12)
+        },
+        animationSpec = tween(220),
+        label = "bg_color"
+    )
 
-    val isSplitMode = displayMode == IslandDisplayMode.COMPACT_SPLIT
-    val isIdleMode = displayMode == IslandDisplayMode.IDLE
+    // Invisible Ghost Tap Target when hidden via upward swipe
+    if (displayMode == IslandDisplayMode.HIDDEN) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color.Transparent)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            IslandStateEngine.wakeFromHidden()
+                        },
+                        onDoubleTap = {
+                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            IslandStateEngine.wakeFromHidden()
+                        }
+                    )
+                }
+        )
+        return
+    }
 
     Box(
         modifier = Modifier
             .offset { burnInOffset }
-            .width(totalWidth)
-            .height(totalHeight)
+            .width(animatedWidth)
+            .height(animatedHeight)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(containerBgColor)
+            .then(
+                if (displayMode != IslandDisplayMode.IDLE) {
+                    Modifier.border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                primarySlot.accentColor.copy(alpha = 0.45f),
+                                Color.White.copy(alpha = 0.12f)
+                            )
+                        ),
+                        shape = RoundedCornerShape(cornerRadius)
+                    )
+                } else Modifier
+            )
+            // Upward Swipe Gesture -> Collapse or Hide to Stealth
             .pointerInput(displayMode) {
-                var totalDx = 0f
-                var totalDy = 0f
+                var cumulativeDy = 0f
+                var cumulativeDx = 0f
                 detectDragGestures(
                     onDragStart = {
-                        totalDx = 0f
-                        totalDy = 0f
-                    },
-                    onDragEnd = {
-                        if (totalDy < -24f) {
-                            if (displayMode == IslandDisplayMode.EXPANDED_CARD ||
-                                displayMode == IslandDisplayMode.QUICK_TOOLS ||
-                                displayMode == IslandDisplayMode.ORIGIN_DRAG_WHEEL
-                            ) {
-                                IslandStateEngine.collapseIsland()
-                            } else {
-                                IslandStateEngine.minimizeToIdle()
-                            }
-                        } else if (abs(totalDx) > 42f) {
-                            IslandStateEngine.minimizeToIdle()
-                        } else if (totalDy > 30f &&
-                            (displayMode == IslandDisplayMode.COMPACT_SINGLE ||
-                                    displayMode == IslandDisplayMode.COMPACT_SPLIT)
-                        ) {
-                            IslandStateEngine.expandIsland()
-                        }
+                        cumulativeDy = 0f
+                        cumulativeDx = 0f
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        totalDx += dragAmount.x
-                        totalDy += dragAmount.y
+                        cumulativeDy += dragAmount.y
+                        cumulativeDx += dragAmount.x
+                    },
+                    onDragEnd = {
+                        if (cumulativeDy < -26f) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            IslandStateEngine.handleUpwardSwipeGesture()
+                        } else if (cumulativeDy > 30f &&
+                            (displayMode == IslandDisplayMode.COMPACT_SINGLE || displayMode == IslandDisplayMode.COMPACT_SPLIT)
+                        ) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            IslandStateEngine.expandIsland()
+                        } else if (abs(cumulativeDx) > 42f &&
+                            (displayMode == IslandDisplayMode.COMPACT_SINGLE || displayMode == IslandDisplayMode.COMPACT_SPLIT)
+                        ) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            IslandStateEngine.minimizeToIdle()
+                        }
                     }
                 )
             }
-            .pointerInput(Unit) {
-                detectDragGesturesAfterLongPress(
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        onDragReposition(dragAmount.x, dragAmount.y)
+            // Hold & Drag Reposition Gesture
+            .then(
+                if (cutoutConfig.isHoldAndDragEnabled) {
+                    Modifier.pointerInput(Unit) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                onDragReposition(dragAmount.x.toInt(), dragAmount.y.toInt())
+                            },
+                            onDragEnd = {
+                                onDragRepositionEnd()
+                            }
+                        )
+                    }
+                } else Modifier
+            )
+            .pointerInput(displayMode, primarySlot) {
+                detectTapGestures(
+                    onTap = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        when (displayMode) {
+                            IslandDisplayMode.IDLE -> IslandStateEngine.onIdleCircleTapped()
+                            IslandDisplayMode.COMPACT_SINGLE,
+                            IslandDisplayMode.COMPACT_SPLIT -> IslandStateEngine.expandIsland()
+                            else -> {}
+                        }
                     },
-                    onDragEnd = {
-                        onDragRepositionEnd()
-                    },
-                    onDragCancel = {
-                        onDragRepositionEnd()
+                    onDoubleTap = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        IslandStateEngine.hideToStealth()
                     }
                 )
             },
         contentAlignment = Alignment.Center
     ) {
-        if (isSplitMode) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50.dp))
-                        .background(Color.Black)
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50.dp))
-                        .clickable { IslandStateEngine.expandIsland() }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    CompactSingleView(
-                        payload = primarySlot,
-                        privacy = privacyState
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black)
-                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), CircleShape)
-                        .clickable {
-                            if (secondarySlot != null) {
-                                IslandStateEngine.swapPrimaryAndSecondary()
-                            } else {
-                                IslandStateEngine.openQuickTools()
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    SideCircleContent(secondaryPayload = secondarySlot)
-                }
-            }
-        } else {
-            val containerShape = RoundedCornerShape(cornerRadius)
+        // Ambient radial accent glow in expanded modes
+        if (displayMode == IslandDisplayMode.EXPANDED_CARD || displayMode == IslandDisplayMode.QUICK_TOOLS) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(if (isIdleMode && isSpiritBombCutout) RoundedCornerShape(12.dp) else containerShape)
-                    .background(if (isIdleMode) Color.Transparent else Color.Black)
-                    .then(
-                        if (!isIdleMode) {
-                            Modifier.border(
-                                width = 1.dp,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFF38BDF8).copy(alpha = 0.45f),
-                                        Color.White.copy(alpha = 0.12f),
-                                        Color(0xFFA855F7).copy(alpha = 0.45f)
-                                    )
-                                ),
-                                shape = containerShape
-                            )
-                        } else {
-                            Modifier
-                        }
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                primarySlot.accentColor.copy(alpha = 0.20f),
+                                Color.Transparent
+                            ),
+                            radius = 380f
+                        )
                     )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        when (displayMode) {
-                            IslandDisplayMode.IDLE -> {
-                                if (primarySlot !is IslandPayload.Idle) {
-                                    IslandStateEngine.restoreFromMinimized()
-                                } else {
-                                    IslandStateEngine.openQuickTools()
-                                }
-                            }
-                            IslandDisplayMode.COMPACT_SINGLE -> {
-                                IslandStateEngine.expandIsland()
-                            }
-                            else -> {}
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                when (displayMode) {
-                    IslandDisplayMode.IDLE -> IdleThemedCutoutView(
-                        privacy = privacyState,
-                        activeMinimizedPayload = primarySlot,
-                        themeStyle = themeStyle,
-                        colorPalette = colorPalette,
-                        isIdleTextEnabled = isIdleTextEnabled,
-                        idleCustomText = idleCustomText,
-                        circleDiameterDp = cutoutConfig.idleCircleSizeDp
-                    )
-                    IslandDisplayMode.COMPACT_SINGLE -> Box(modifier = Modifier.padding(horizontal = 12.dp)) {
-                        CompactSingleView(
-                            payload = primarySlot,
-                            privacy = privacyState
-                        )
-                    }
-                    IslandDisplayMode.EXPANDED_CARD -> Box(modifier = Modifier.padding(14.dp)) {
-                        ExpandedCardView(
-                            payload = primarySlot,
-                            context = context,
-                            onExecutePendingIntent = onExecutePendingIntent
-                        )
-                    }
-                    IslandDisplayMode.ORIGIN_DRAG_WHEEL -> Box(modifier = Modifier.padding(14.dp)) {
-                        if (primarySlot is IslandPayload.OriginCopyDragAction) {
-                            OriginActionWheelView(
-                                payload = primarySlot as IslandPayload.OriginCopyDragAction,
-                                onLaunchTargetApp = onLaunchTargetApp
-                            )
-                        }
-                    }
-                    IslandDisplayMode.QUICK_TOOLS -> Box(modifier = Modifier.padding(14.dp)) {
-                        IdleQuickToolsDock(
-                            stashItems = stashItems,
-                            clipboardHistory = clipboardHistory,
-                            quickTiles = quickTiles,
-                            onPasteClipboard = onPasteClipboard,
-                            onToggleTorch = onToggleTorch,
-                            onToggleBluetooth = onToggleBluetooth,
-                            onToggleAutoRotate = onToggleAutoRotate,
-                            onCycleRingerMode = onCycleRingerMode,
-                            onAdjustMediaVolume = onAdjustMediaVolume
-                        )
-                    }
-                    IslandDisplayMode.COMPACT_SPLIT -> {}
-                }
+            )
+        }
+
+        when (displayMode) {
+            IslandDisplayMode.IDLE -> {
+                IdleRingAndTickerView(
+                    config = cutoutConfig,
+                    quickTiles = quickTiles,
+                    primaryPayload = primarySlot,
+                    isInteractive = isInteractive
+                )
             }
+            IslandDisplayMode.COMPACT_SINGLE -> {
+                CompactSingleView(
+                    payload = primarySlot,
+                    privacy = privacyState,
+                    showLyricsInPill = cutoutConfig.showLiveLyricsInPill
+                )
+            }
+            IslandDisplayMode.COMPACT_SPLIT -> {
+                CompactSplitView(
+                    primary = primarySlot,
+                    secondary = secondarySlot,
+                    onSwap = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        IslandStateEngine.swapPrimaryAndSecondary()
+                    }
+                )
+            }
+            IslandDisplayMode.EXPANDED_CARD -> {
+                ExpandedCardView(
+                    context = context,
+                    payload = primarySlot,
+                    onCollapse = { IslandStateEngine.collapseIsland() },
+                    onHideStealth = { IslandStateEngine.hideToStealth() }
+                )
+            }
+            IslandDisplayMode.ORIGIN_DRAG_WHEEL -> {
+                OriginDragWheelView(
+                    apps = dragTargets,
+                    onClose = { IslandStateEngine.collapseIsland() }
+                )
+            }
+            IslandDisplayMode.QUICK_TOOLS -> {
+                IdleQuickToolsDock(
+                    context = context,
+                    quickTiles = quickTiles,
+                    clipboardHistory = clipboardHistory,
+                    pinnedShortcuts = pinnedShortcuts,
+                    palette = cutoutConfig.colorPalette,
+                    onToggleTorch = onToggleTorch,
+                    onToggleBluetooth = onToggleBluetooth,
+                    onToggleAutoRotate = onToggleAutoRotate,
+                    onCycleRingerMode = onCycleRingerMode,
+                    onVolumeChange = onVolumeChange,
+                    onBrightnessChange = onBrightnessChange,
+                    onClose = { IslandStateEngine.collapseIsland() }
+                )
+            }
+            IslandDisplayMode.HIDDEN -> {}
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun IdleThemedCutoutView(
-    privacy: PrivacyIndicatorState,
-    activeMinimizedPayload: IslandPayload?,
-    themeStyle: String,
-    colorPalette: String,
-    isIdleTextEnabled: Boolean,
-    idleCustomText: String,
-    circleDiameterDp: Int
+private fun IdleRingAndTickerView(
+    config: CutoutConfig,
+    quickTiles: QuickTileStates,
+    primaryPayload: IslandPayload,
+    isInteractive: Boolean
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "anime_idle_anim")
-
-    val rotationDeg by infiniteTransition.animateFloat(
+    val infiniteTransition = rememberInfiniteTransition(label = "idle_ring")
+    val angle by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = 360f,
+        targetValue = if (isInteractive) 360f else 0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
+            animation = tween(durationMillis = 3200, easing = LinearEasing)
         ),
-        label = "rotation"
+        label = "sweep_angle"
     )
-
     val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.15f,
+        initialValue = 0.78f,
+        targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+            animation = tween(1300, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "pulse"
+        label = "pulse_alpha"
     )
 
-    // Periodic Eye Blink (Open most of the time, quick blink every 3.5s)
-    val blinkProgress by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.05f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 3600
-                1f at 0
-                1f at 3250
-                0.05f at 3400
-                1f at 3550
-            },
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "blink"
-    )
-
-    val (primaryAccent, secondaryAccent) = remember(colorPalette, activeMinimizedPayload, privacy) {
-        when {
-            privacy.isCameraActive -> Color(0xFF22C55E) to Color(0xFF4ADE80)
-            privacy.isMicActive -> Color(0xFFF97316) to Color(0xFFFACC15)
-            activeMinimizedPayload is IslandPayload.MediaActivity ->
-                activeMinimizedPayload.accentColor to Color(0xFFA855F7)
-            colorPalette == "CRIMSON_BLAZE" -> Color(0xFFEF4444) to Color(0xFF991B1B)
-            colorPalette == "ROYAL_AMETHYST" -> Color(0xFFA855F7) to Color(0xFF6366F1)
-            colorPalette == "SUNSET_GOLD" -> Color(0xFFFACC15) to Color(0xFFF97316)
-            colorPalette == "MATRIX_EMERALD" -> Color(0xFF10B981) to Color(0xFF059669)
-            colorPalette == "MONO_SILVER" -> Color(0xFFE2E8F0) to Color(0xFF64748B)
-            else -> Color(0xFF38BDF8) to Color(0xFF0284C7) // CYBER_CYAN / Spirit Bomb
-        }
+    val primaryColor = when {
+        quickTiles.isCharging -> Color(0xFF4ADE80)
+        primaryPayload !is IslandPayload.Idle -> primaryPayload.accentColor
+        else -> config.colorPalette.primary
     }
+    val secondaryColor = config.colorPalette.secondary
 
-    // Roll-Down Text Mode
-    if (isIdleTextEnabled && idleCustomText.isNotBlank()) {
-        val phrases = remember(idleCustomText) {
-            idleCustomText.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-                .ifEmpty { listOf(idleCustomText) }
-        }
-        var phraseIndex by remember { mutableIntStateOf(0) }
-        LaunchedEffect(phrases) {
-            while (true) {
-                delay(2600L)
-                phraseIndex = (phraseIndex + 1) % phrases.size
-            }
-        }
-
+    if (config.idleTickerEnabled && config.idleTickerText.isNotBlank()) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(50.dp))
-                .background(Color.Black.copy(alpha = 0.9f))
                 .border(
-                    width = 1.8.dp,
-                    brush = Brush.horizontalGradient(listOf(primaryAccent, secondaryAccent, primaryAccent)),
-                    shape = RoundedCornerShape(50.dp)
+                    width = 1.5.dp,
+                    brush = Brush.linearGradient(listOf(primaryColor, secondaryColor)),
+                    shape = RoundedCornerShape(50)
                 )
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(primaryAccent)
+                    .background(primaryColor)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            AnimatedContent(
-                targetState = phrases[phraseIndex % phrases.size],
-                transitionSpec = {
-                    (slideInVertically { -it } + fadeIn()) togetherWith
-                            (slideOutVertically { it } + fadeOut())
-                },
-                label = "roll_down_text"
-            ) { currentPhrase ->
-                Text(
-                    text = currentPhrase,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = config.idleTickerText,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .basicMarquee()
+            )
         }
-        return
-    }
+    } else {
+        Canvas(modifier = Modifier.fillMaxSize().padding(1.5.dp)) {
+            val strokePx = 2.2.dp.toPx()
+            val radius = (size.minDimension / 2f) - strokePx / 2f
 
-    // Theme 1: Sharingan & Rinnegan Glowing Red Visor Pill (Image 1) + Gojo / Shadow Monarch Visors
-    if (themeStyle == "UCHIHA_EYES_VISOR" ||
-        themeStyle == "GOJO_INFINITY_EYES" ||
-        themeStyle == "SHADOW_MONARCH_EYES"
-    ) {
-        val visorBorderColor = when (themeStyle) {
-            "GOJO_INFINITY_EYES" -> Color(0xFF38BDF8)
-            "SHADOW_MONARCH_EYES" -> Color(0xFFA855F7)
-            else -> Color(0xFFFF1E1E)
-        }
-
-        ComposeCanvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val pad = 4.dp.toPx()
-
-            // Outer Neon Red/Cyan/Purple Halo Glow (Like Image 1)
-            drawRoundRect(
-                color = visorBorderColor.copy(alpha = 0.32f * pulseScale.coerceIn(0.8f, 1.1f)),
-                topLeft = Offset(pad * 0.3f, pad * 0.3f),
-                size = Size(w - pad * 0.6f, h - pad * 0.6f),
-                cornerRadius = CornerRadius(h / 2f, h / 2f),
-                style = Stroke(width = 6.dp.toPx())
-            )
-
-            // Pitch Black Inner Visor Capsule
-            drawRoundRect(
-                color = Color.Black,
-                topLeft = Offset(pad, pad),
-                size = Size(w - pad * 2, h - pad * 2),
-                cornerRadius = CornerRadius(h / 2f, h / 2f)
-            )
-
-            // Crisp Glowing Neon Rim
-            drawRoundRect(
-                color = visorBorderColor,
-                topLeft = Offset(pad, pad),
-                size = Size(w - pad * 2, h - pad * 2),
-                cornerRadius = CornerRadius(h / 2f, h / 2f),
-                style = Stroke(width = 2.4.dp.toPx())
-            )
-
-            val leftEyeCenter = Offset(w * 0.25f, h * 0.5f)
-            val rightEyeCenter = Offset(w * 0.75f, h * 0.5f)
-            val eyeRadius = (h * 0.24f) * blinkProgress
-
-            if (eyeRadius > 1.5f) {
-                when (themeStyle) {
-                    "UCHIHA_EYES_VISOR" -> {
-                        // Left Eye: White sclera slant + Red Sharingan with rotating 3 Tomoe
-                        drawOval(
-                            color = Color(0xFFE2E8F0),
-                            topLeft = Offset(leftEyeCenter.x - h * 0.30f, leftEyeCenter.y - eyeRadius),
-                            size = Size(h * 0.60f, eyeRadius * 2f)
-                        )
+            when (config.circleAnimationStyle) {
+                CircleAnimationStyle.CYBER_SWEEP -> {
+                    rotate(angle) {
                         drawCircle(
-                            color = Color(0xFFDC2626),
-                            radius = eyeRadius * 0.85f,
-                            center = leftEyeCenter
+                            brush = Brush.sweepGradient(
+                                listOf(Color.Transparent, primaryColor, secondaryColor, Color.Transparent)
+                            ),
+                            radius = radius,
+                            style = Stroke(width = strokePx)
                         )
+                    }
+                }
+                CircleAnimationStyle.PULSE_GLOW -> {
+                    drawCircle(
+                        color = primaryColor.copy(alpha = pulseScale),
+                        radius = radius,
+                        style = Stroke(width = strokePx * 1.15f)
+                    )
+                }
+                CircleAnimationStyle.ORBIT_DOTS -> {
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.28f),
+                        radius = radius,
+                        style = Stroke(width = 1.2.dp.toPx())
+                    )
+                    for (i in 0..2) {
+                        val rad = ((angle + i * 120f) * (Math.PI / 180.0)).toFloat()
+                        val cx = center.x + cos(rad) * radius
+                        val cy = center.y + sin(rad) * radius
                         drawCircle(
-                            color = Color.Black,
-                            radius = eyeRadius * 0.30f,
-                            center = leftEyeCenter
+                            color = if (i % 2 == 0) primaryColor else secondaryColor,
+                            radius = 2.4.dp.toPx(),
+                            center = Offset(cx, cy)
                         )
-                        rotate(degrees = rotationDeg, pivot = leftEyeCenter) {
-                            val ringR = eyeRadius * 0.56f
-                            drawCircle(
-                                color = Color.Black.copy(alpha = 0.65f),
-                                radius = ringR,
-                                center = leftEyeCenter,
-                                style = Stroke(width = 1.dp.toPx())
-                            )
-                            for (i in 0..2) {
-                                val angleRad = (i * 120.0) * (Math.PI / 180.0)
-                                val tx = leftEyeCenter.x + (ringR * cos(angleRad)).toFloat()
-                                val ty = leftEyeCenter.y + (ringR * sin(angleRad)).toFloat()
-                                drawCircle(
-                                    color = Color.Black,
-                                    radius = eyeRadius * 0.16f,
-                                    center = Offset(tx, ty)
+                    }
+                }
+                CircleAnimationStyle.BATTERY_RING -> {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.14f),
+                        radius = radius,
+                        style = Stroke(width = strokePx)
+                    )
+                    val sweep = (quickTiles.batteryPct.coerceIn(0, 100) / 100f) * 360f
+                    drawArc(
+                        color = primaryColor,
+                        startAngle = -90f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+                }
+                CircleAnimationStyle.STEALTH_STATIC -> {
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.55f),
+                        radius = radius,
+                        style = Stroke(width = 1.5.dp.toPx())
+                    )
+                }
+                CircleAnimationStyle.RGB_CHROMA -> {
+                    rotate(angle) {
+                        drawCircle(
+                            brush = Brush.sweepGradient(
+                                listOf(
+                                    Color(0xFFEF4444),
+                                    Color(0xFFF59E0B),
+                                    Color(0xFF10B981),
+                                    Color(0xFF38BDF8),
+                                    Color(0xFFA855F7),
+                                    Color(0xFFEF4444)
                                 )
-                            }
-                        }
-
-                        // Right Eye: Concentric Purple Rinnegan (Like Image 1)
-                        drawOval(
-                            color = Color(0xFFC4B5FD),
-                            topLeft = Offset(rightEyeCenter.x - h * 0.30f, rightEyeCenter.y - eyeRadius),
-                            size = Size(h * 0.60f, eyeRadius * 2f)
+                            ),
+                            radius = radius,
+                            style = Stroke(width = strokePx)
                         )
+                    }
+                }
+                CircleAnimationStyle.EQUALIZER_PULSE -> {
+                    val dynamicStroke = strokePx * (0.7f + 0.6f * pulseScale)
+                    drawCircle(
+                        brush = Brush.linearGradient(listOf(primaryColor, secondaryColor)),
+                        radius = radius,
+                        style = Stroke(width = dynamicStroke)
+                    )
+                }
+                CircleAnimationStyle.STARLIGHT_TWINKLE -> {
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.25f),
+                        radius = radius,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    for (i in 0..3) {
+                        val rad = ((i * 90f + 45f) * (Math.PI / 180.0)).toFloat()
+                        val cx = center.x + cos(rad) * radius
+                        val cy = center.y + sin(rad) * radius
                         drawCircle(
-                            color = Color(0xFF9333EA),
-                            radius = eyeRadius * 0.88f,
-                            center = rightEyeCenter
-                        )
-                        for (ring in 1..3) {
-                            drawCircle(
-                                color = Color(0xFF2E1065),
-                                radius = eyeRadius * (ring * 0.26f),
-                                center = rightEyeCenter,
-                                style = Stroke(width = 1.2.dp.toPx())
-                            )
-                        }
-                        drawCircle(
-                            color = Color.Black,
-                            radius = eyeRadius * 0.18f,
-                            center = rightEyeCenter
+                            color = Color.White.copy(alpha = if (i % 2 == 0) pulseScale else 1.5f - pulseScale),
+                            radius = 2.dp.toPx(),
+                            center = Offset(cx, cy)
                         )
                     }
-
-                    "GOJO_INFINITY_EYES" -> {
-                        listOf(leftEyeCenter, rightEyeCenter).forEach { center ->
-                            drawOval(
-                                color = Color(0xFFE0F2FE),
-                                topLeft = Offset(center.x - h * 0.28f, center.y - eyeRadius),
-                                size = Size(h * 0.56f, eyeRadius * 2f)
-                            )
-                            drawCircle(
-                                color = Color(0xFF0284C7),
-                                radius = eyeRadius * 0.85f,
-                                center = center
-                            )
-                            drawCircle(
-                                color = Color(0xFF7DD3FC),
-                                radius = eyeRadius * 0.45f,
-                                center = center
-                            )
-                            drawCircle(
-                                color = Color.White,
-                                radius = eyeRadius * 0.20f,
-                                center = center
-                            )
-                        }
-                    }
-
-                    "SHADOW_MONARCH_EYES" -> {
-                        listOf(leftEyeCenter, rightEyeCenter).forEach { center ->
-                            val flamePath = Path().apply {
-                                moveTo(center.x - h * 0.28f, center.y)
-                                quadraticTo(center.x, center.y - eyeRadius * 1.3f, center.x + h * 0.28f, center.y - eyeRadius * 0.3f)
-                                quadraticTo(center.x, center.y + eyeRadius * 1.1f, center.x - h * 0.28f, center.y)
-                                close()
-                            }
-                            drawPath(path = flamePath, color = Color(0xFFA855F7))
-                            drawCircle(color = Color.White, radius = eyeRadius * 0.28f, center = center)
-                        }
-                    }
-                }
-            }
-        }
-        return
-    }
-
-    // Theme 2: Goku Super Saiyan Spirit Bomb Cutout (Image 2)
-    if (themeStyle == "SPIRIT_BOMB_CUTOUT") {
-        ComposeCanvas(modifier = Modifier.fillMaxSize()) {
-            val orbCenter = Offset(size.width / 2f, (circleDiameterDp / 2f + 6f).dp.toPx())
-            val orbRadius = (circleDiameterDp / 2f).dp.toPx()
-
-            // Outer Crackling Blue Spirit Bomb Halo
-            drawCircle(
-                color = Color(0xFF38BDF8).copy(alpha = 0.28f * pulseScale.coerceIn(0.8f, 1.15f)),
-                radius = orbRadius * 1.24f,
-                center = orbCenter,
-                style = Stroke(width = 5.5.dp.toPx())
-            )
-
-            // Rotating Electric Cyan Energy Arcs Around Camera Hole
-            rotate(degrees = rotationDeg, pivot = orbCenter) {
-                drawCircle(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(
-                            Color(0xFF0284C7),
-                            Color(0xFF7DD3FC),
-                            Color.White,
-                            Color(0xFF38BDF8),
-                            Color(0xFF0284C7)
-                        ),
-                        center = orbCenter
-                    ),
-                    radius = orbRadius,
-                    center = orbCenter,
-                    style = Stroke(width = 3.2.dp.toPx())
-                )
-
-                // 6 Orbiting Spirit Energy Sparks
-                for (i in 0..5) {
-                    val sparkAngle = (i * 60.0) * (Math.PI / 180.0)
-                    val sx = orbCenter.x + ((orbRadius * 1.12f) * cos(sparkAngle)).toFloat()
-                    val sy = orbCenter.y + ((orbRadius * 1.12f) * sin(sparkAngle)).toFloat()
-                    drawCircle(
-                        color = Color(0xFFE0F2FE),
-                        radius = 2.2.dp.toPx(),
-                        center = Offset(sx, sy)
-                    )
-                }
-            }
-
-            // Mini Super Saiyan Character Silhouette Charging the Spirit Bomb Underneath
-            val heroTopY = orbCenter.y + orbRadius + 5.dp.toPx()
-            val heroCenterX = orbCenter.x
-
-            // Golden Super Saiyan Spiky Hair
-            val hairPath = Path().apply {
-                moveTo(heroCenterX, heroTopY + 2.dp.toPx())
-                lineTo(heroCenterX - 9.dp.toPx(), heroTopY + 5.dp.toPx())
-                lineTo(heroCenterX - 5.dp.toPx(), heroTopY + 9.dp.toPx())
-                lineTo(heroCenterX - 11.dp.toPx(), heroTopY + 12.dp.toPx())
-                lineTo(heroCenterX, heroTopY + 15.dp.toPx())
-                lineTo(heroCenterX + 11.dp.toPx(), heroTopY + 12.dp.toPx())
-                lineTo(heroCenterX + 5.dp.toPx(), heroTopY + 9.dp.toPx())
-                lineTo(heroCenterX + 9.dp.toPx(), heroTopY + 5.dp.toPx())
-                close()
-            }
-            drawPath(path = hairPath, color = Color(0xFFFACC15))
-
-            // Raised Arms Holding Up the Spirit Bomb Camera Cutout
-            drawLine(
-                color = Color(0xFFFDE047),
-                start = Offset(heroCenterX - 6.dp.toPx(), heroTopY + 15.dp.toPx()),
-                end = Offset(heroCenterX - 11.dp.toPx(), heroTopY - 1.dp.toPx()),
-                strokeWidth = 3.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-            drawLine(
-                color = Color(0xFFFDE047),
-                start = Offset(heroCenterX + 6.dp.toPx(), heroTopY + 15.dp.toPx()),
-                end = Offset(heroCenterX + 11.dp.toPx(), heroTopY - 1.dp.toPx()),
-                strokeWidth = 3.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-
-            // Red/Orange Martial Arts Gi & Blue Sash (Matching Image 2)
-            val torsoPath = Path().apply {
-                moveTo(heroCenterX - 7.dp.toPx(), heroTopY + 14.dp.toPx())
-                lineTo(heroCenterX + 7.dp.toPx(), heroTopY + 14.dp.toPx())
-                lineTo(heroCenterX + 12.dp.toPx(), heroTopY + 34.dp.toPx())
-                lineTo(heroCenterX - 12.dp.toPx(), heroTopY + 34.dp.toPx())
-                close()
-            }
-            drawPath(path = torsoPath, color = Color(0xFFDC2626))
-
-            // Blue Belt Sash
-            drawLine(
-                color = Color(0xFF2563EB),
-                start = Offset(heroCenterX - 8.dp.toPx(), heroTopY + 23.dp.toPx()),
-                end = Offset(heroCenterX + 14.dp.toPx(), heroTopY + 26.dp.toPx()),
-                strokeWidth = 2.8.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-        }
-        return
-    }
-
-    // Standard & Crimson Ronin Circular Punch-Hole Themes
-    ComposeCanvas(modifier = Modifier.fillMaxSize()) {
-        val strokeWidthPx = 2.8.dp.toPx()
-        val radius = (size.minDimension / 2f) - (strokeWidthPx / 2f)
-        val centerOffset = Offset(size.width / 2f, size.height / 2f)
-
-        when (themeStyle) {
-            "CRIMSON_RONIN_AURA" -> {
-                // Blood-red outer katana glow + rotating crimson/black slash ring (Image 1 Bottom)
-                drawCircle(
-                    color = Color(0xFFEF4444).copy(alpha = 0.35f * pulseScale.coerceIn(0.8f, 1.15f)),
-                    radius = radius * 1.12f,
-                    center = centerOffset,
-                    style = Stroke(width = strokeWidthPx * 1.8f)
-                )
-                rotate(degrees = rotationDeg, pivot = centerOffset) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                Color(0xFFDC2626),
-                                Color(0xFFFF4D4D),
-                                Color.Black,
-                                Color(0xFF991B1B),
-                                Color(0xFFDC2626)
-                            ),
-                            center = centerOffset
-                        ),
-                        radius = radius,
-                        center = centerOffset,
-                        style = Stroke(width = strokeWidthPx)
-                    )
-                }
-            }
-            "RGB_CHROMA" -> {
-                rotate(degrees = rotationDeg, pivot = centerOffset) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                Color(0xFFFF0055),
-                                Color(0xFFFFCC00),
-                                Color(0xFF00FF66),
-                                Color(0xFF00CCFF),
-                                Color(0xFF9933FF),
-                                Color(0xFFFF0055)
-                            ),
-                            center = centerOffset
-                        ),
-                        radius = radius,
-                        center = centerOffset,
-                        style = Stroke(width = strokeWidthPx)
-                    )
-                }
-            }
-            "DUAL_SCANNER" -> {
-                rotate(degrees = rotationDeg, pivot = centerOffset) {
-                    drawArc(
-                        color = primaryAccent,
-                        startAngle = 0f,
-                        sweepAngle = 110f,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = secondaryAccent,
-                        startAngle = 180f,
-                        sweepAngle = 110f,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-                    )
-                }
-            }
-            "STARLIGHT" -> {
-                drawCircle(
-                    color = primaryAccent.copy(alpha = 0.35f),
-                    radius = radius,
-                    center = centerOffset,
-                    style = Stroke(width = 1.4.dp.toPx())
-                )
-                for (i in 0..3) {
-                    val angleRad = ((rotationDeg + i * 90f).toDouble()) * (Math.PI / 180.0)
-                    val dotX = centerOffset.x + (radius * cos(angleRad)).toFloat()
-                    val dotY = centerOffset.y + (radius * sin(angleRad)).toFloat()
-                    drawCircle(
-                        color = if (i % 2 == 0) primaryAccent else secondaryAccent,
-                        radius = 3.dp.toPx(),
-                        center = Offset(dotX, dotY)
-                    )
-                }
-            }
-            "PULSE_GLOW" -> {
-                drawCircle(
-                    color = primaryAccent.copy(alpha = 0.85f),
-                    radius = radius,
-                    center = centerOffset,
-                    style = Stroke(width = strokeWidthPx * pulseScale.coerceIn(0.85f, 1.25f))
-                )
-            }
-            "STEALTH_STATIC" -> {
-                drawCircle(
-                    color = primaryAccent.copy(alpha = 0.65f),
-                    radius = radius,
-                    center = centerOffset,
-                    style = Stroke(width = 1.8.dp.toPx())
-                )
-            }
-            else -> { // CYBER_SWEEP
-                rotate(degrees = rotationDeg, pivot = centerOffset) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                primaryAccent,
-                                secondaryAccent,
-                                primaryAccent.copy(alpha = 0.25f),
-                                secondaryAccent,
-                                primaryAccent
-                            ),
-                            center = centerOffset
-                        ),
-                        radius = radius,
-                        center = centerOffset,
-                        style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-                    )
                 }
             }
         }
     }
 }
 
-@Composable
-private fun SideCircleContent(secondaryPayload: IslandPayload?) {
-    when (secondaryPayload) {
-        is IslandPayload.MediaActivity -> {
-            ProceduralAudioWaveform(
-                isPlaying = secondaryPayload.isPlaying,
-                accentColor = secondaryPayload.accentColor
-            )
-        }
-        is IslandPayload.LiveProgressActivity -> {
-            Icon(
-                imageVector = Icons.Default.Timer,
-                contentDescription = null,
-                tint = Color(0xFF38BDF8),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        else -> {
-            Icon(
-                imageVector = Icons.Default.Tune,
-                contentDescription = "Quick Tools",
-                tint = Color(0xFF38BDF8),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CompactSingleView(
-    payload: IslandPayload?,
-    privacy: PrivacyIndicatorState
+    payload: IslandPayload,
+    privacy: PrivacyIndicatorState,
+    showLyricsInPill: Boolean
 ) {
     Row(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         when (payload) {
+            is IslandPayload.FocusGroveActivity -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(24.dp)) {
+                        CircularProgressIndicator(
+                            progress = { payload.progressFraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxSize(),
+                            color = Color(0xFF10B981),
+                            trackColor = Color(0xFF10B981).copy(alpha = 0.2f),
+                            strokeWidth = 2.dp
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Park,
+                            contentDescription = null,
+                            tint = Color(0xFF34D399),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = payload.sessionTitle,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = payload.remainingTimeText,
+                    color = Color(0xFF34D399),
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             is IslandPayload.MediaActivity -> {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     if (payload.albumArt != null) {
-                        val artBitmap = remember(payload.albumArt) { payload.albumArt.asImageBitmap() }
                         Image(
-                            bitmap = artBitmap,
+                            bitmap = payload.albumArt.asImageBitmap(),
                             contentDescription = null,
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Crop
+                                .size(22.dp)
+                                .clip(CircleShape)
                         )
                     } else {
                         Icon(
@@ -941,8 +586,52 @@ private fun CompactSingleView(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val displayText = if (showLyricsInPill && !payload.currentLyricLine.isNullOrBlank()) {
+                        payload.currentLyricLine
+                    } else {
+                        payload.trackTitle
+                    }
                     Text(
-                        text = payload.trackTitle,
+                        text = displayText,
+                        color = if (!payload.currentLyricLine.isNullOrBlank() && showLyricsInPill) {
+                            payload.accentColor
+                        } else Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee()
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                ProceduralAudioWaveform(
+                    isPlaying = payload.isPlaying,
+                    accentColor = payload.accentColor
+                )
+            }
+
+            is IslandPayload.SystemAlert -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = when (payload.iconType) {
+                            AlertIconType.CHARGING -> Icons.Default.Bolt
+                            AlertIconType.BATTERY_LOW -> Icons.Default.BatteryAlert
+                            AlertIconType.TORCH -> Icons.Default.FlashlightOn
+                            AlertIconType.BLUETOOTH -> Icons.Default.Bluetooth
+                            AlertIconType.BIOMETRIC -> Icons.Default.Fingerprint
+                            AlertIconType.FOCUS_GROVE -> Icons.Default.Park
+                            else -> Icons.Default.Notifications
+                        },
+                        contentDescription = null,
+                        tint = payload.accentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = payload.title,
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -950,53 +639,51 @@ private fun CompactSingleView(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                ProceduralAudioWaveform(
-                    isPlaying = payload.isPlaying,
-                    accentColor = payload.accentColor
-                )
+                if (payload.subtitle.isNotBlank()) {
+                    Text(
+                        text = payload.subtitle,
+                        color = payload.accentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             is IslandPayload.CommunicationActivity -> {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
-                        imageVector = if (payload.isIncomingCall) Icons.Default.Call else Icons.Default.ChatBubble,
+                        imageVector = if (payload.isOngoingCall) Icons.Default.Call else Icons.Default.ChatBubble,
                         contentDescription = null,
-                        tint = Color(0xFF4ADE80),
-                        modifier = Modifier.size(18.dp)
+                        tint = payload.accentColor,
+                        modifier = Modifier.size(17.dp)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = payload.senderName,
+                        text = "${payload.senderOrCaller}: ${payload.messageOrStatus}",
                         color = Color.White,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = payload.callDurationText ?: "Now",
-                    color = Color(0xFF4ADE80),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
             }
 
             is IslandPayload.LiveProgressActivity -> {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    CircularProgressIndicator(
-                        progress = { payload.progressFraction.coerceIn(0f, 1f) },
-                        modifier = Modifier.size(18.dp),
-                        color = payload.accentColor,
-                        strokeWidth = 2.dp
+                    Icon(
+                        imageVector = Icons.Default.Timer,
+                        contentDescription = null,
+                        tint = payload.accentColor,
+                        modifier = Modifier.size(17.dp)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = payload.title,
                         color = Color.White,
@@ -1014,64 +701,153 @@ private fun CompactSingleView(
                 )
             }
 
-            is IslandPayload.SystemAlert -> {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val icon = when (payload.iconType) {
-                        AlertIconType.CHARGING -> Icons.Default.Bolt
-                        AlertIconType.BLUETOOTH -> Icons.Default.BluetoothConnected
-                        AlertIconType.RINGER_SILENT -> Icons.AutoMirrored.Filled.VolumeOff
-                        AlertIconType.BIOMETRIC -> Icons.Default.Fingerprint
-                        else -> Icons.Default.Notifications
-                    }
+            is IslandPayload.OriginAiSuggestion -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
                         tint = payload.accentColor,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = payload.title,
+                        text = "${payload.categoryLabel} • ${payload.extractedText}",
                         color = Color.White,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = payload.subtitle,
-                    color = payload.accentColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
             }
 
-            else -> {
-                if (privacy.isCameraActive || privacy.isMicActive) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (privacy.isCameraActive) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF22C55E))
-                            )
-                        }
-                        if (privacy.isMicActive) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFF97316))
-                            )
-                        }
+            is IslandPayload.OriginCopyDragAction -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = payload.accentColor,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "${payload.categoryLabel} • ${payload.extractedText}",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            IslandPayload.Idle -> {}
+        }
+
+        if (privacy.isCameraActive || privacy.isMicActive) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (privacy.isCameraActive) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF22C55E))
+                    )
+                }
+                if (privacy.isMicActive) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF59E0B))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactSplitView(
+    primary: IslandPayload,
+    secondary: IslandPayload?,
+    onSwap: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            CompactSingleView(
+                payload = primary,
+                privacy = PrivacyIndicatorState(),
+                showLyricsInPill = true
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // Secondary split pill (e.g., Focus Grove countdown alongside Spotify!)
+        Box(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF161F33))
+                .border(1.dp, (secondary?.accentColor ?: Color(0xFF38BDF8)).copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                .clickable { onSwap() }
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            when (secondary) {
+                is IslandPayload.FocusGroveActivity -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Park,
+                            contentDescription = null,
+                            tint = Color(0xFF34D399),
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = secondary.remainingTimeText,
+                            color = Color(0xFF34D399),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
+                }
+                is IslandPayload.MediaActivity -> {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = secondary.accentColor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                is IslandPayload.LiveProgressActivity -> {
+                    Text(
+                        text = secondary.etaOrTimerText.ifBlank { "LIVE" },
+                        color = secondary.accentColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                else -> {
+                    Icon(
+                        imageVector = Icons.Default.Layers,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
         }
@@ -1080,293 +856,386 @@ private fun CompactSingleView(
 
 @Composable
 private fun ExpandedCardView(
-    payload: IslandPayload?,
     context: Context,
-    onExecutePendingIntent: (PendingIntent?) -> Unit
+    payload: IslandPayload,
+    onCollapse: () -> Unit,
+    onHideStealth: () -> Unit
 ) {
-    when (payload) {
-        is IslandPayload.MediaActivity -> {
-            var sliderDraggingPos by remember(payload.trackTitle) { mutableStateOf<Float?>(null) }
-            val durationSafe = payload.durationMs.coerceAtLeast(1L)
-            val currentPos = sliderDraggingPos?.toLong() ?: payload.progressMs.coerceIn(0L, durationSafe)
-            val fraction = (currentPos.toFloat() / durationSafe.toFloat()).coerceIn(0f, 1f)
-
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        when (payload) {
+            is IslandPayload.FocusGroveActivity -> {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.DarkGray)
-                            .clickable { launchPayloadIntent(payload, onExecutePendingIntent) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (payload.albumArt != null) {
-                            val artBitmap = remember(payload.albumArt) { payload.albumArt.asImageBitmap() }
-                            Image(
-                                bitmap = artBitmap,
-                                contentDescription = "Open Player",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF10B981).copy(alpha = 0.18f))
+                                .border(1.dp, Color(0xFF10B981).copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.Album,
-                                contentDescription = "Open Player",
-                                tint = payload.accentColor,
-                                modifier = Modifier.size(30.dp)
+                                imageVector = Icons.Default.Park,
+                                contentDescription = null,
+                                tint = Color(0xFF34D399),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = payload.sessionTitle,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${payload.treeSpecies} • Growing in Focus Grove",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.sp
                             )
                         }
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = payload.trackTitle,
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = payload.artist,
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { launchPayloadIntent(payload, onExecutePendingIntent) },
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = "Open App",
-                            tint = Color.White.copy(alpha = 0.75f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { IslandStateEngine.collapseIsland() },
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = "Collapse",
-                            tint = Color.White.copy(alpha = 0.75f)
-                        )
-                    }
+                    Text(
+                        text = payload.remainingTimeText,
+                        color = Color(0xFF34D399),
+                        fontSize = 22.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
 
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Slider(
-                        value = fraction,
-                        onValueChange = { newFrac ->
-                            sliderDraggingPos = newFrac * durationSafe
-                        },
-                        onValueChangeFinished = {
-                            sliderDraggingPos?.let { targetMs ->
-                                payload.onSeekTo(targetMs.toLong())
-                            }
-                            sliderDraggingPos = null
-                        },
-                        colors = SliderDefaults.colors(
-                            thumbColor = payload.accentColor,
-                            activeTrackColor = payload.accentColor,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.2f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(24.dp)
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = formatDurationMs(currentPos),
-                            color = Color.LightGray,
-                            fontSize = 10.sp
+                            text = if (payload.isPaused) "Session Paused" else "Deep Focus Active",
+                            color = Color(0xFF34D399),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = formatDurationMs(payload.durationMs),
-                            color = Color.LightGray,
-                            fontSize = 10.sp
+                            text = "${(payload.progressFraction * 100).toInt()}% Grown",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { payload.progressFraction.coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = Color(0xFF10B981),
+                        trackColor = Color.White.copy(alpha = 0.12f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = {
+                            launchPayloadIntent(context, payload)
+                            onCollapse()
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            tint = Color(0xFF34D399),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Open Focus Grove", color = Color(0xFF34D399), fontSize = 12.sp)
+                    }
+
+                    Row {
+                        IconButton(onClick = onHideStealth, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.VisibilityOff,
+                                contentDescription = "Hide Island",
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        IconButton(onClick = onCollapse, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = "Collapse",
+                                tint = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
+            is IslandPayload.MediaActivity -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF1E293B))
+                                .clickable {
+                                    launchPayloadIntent(context, payload)
+                                    onCollapse()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (payload.albumArt != null) {
+                                Image(
+                                    bitmap = payload.albumArt.asImageBitmap(),
+                                    contentDescription = "Open Player",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    tint = payload.accentColor
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = payload.trackTitle,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = payload.artist,
+                                color = Color(0xFF94A3B8),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = {
+                                launchPayloadIntent(context, payload)
+                                onCollapse()
+                            },
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Open App",
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        IconButton(onClick = onCollapse, modifier = Modifier.size(30.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = "Collapse",
+                                tint = Color.White
+                            )
+                        }
+                    }
+                }
+
+                // Real-time Synced Karaoke Lyric Banner
+                if (!payload.currentLyricLine.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(payload.accentColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "♪ ${payload.currentLyricLine}",
+                            color = payload.accentColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
 
+                // Interactive Scrubbing Slider
+                var sliderPosition by remember(payload.progress) {
+                    mutableFloatStateOf(payload.progress.coerceIn(0f, 1f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = formatDurationMs(payload.currentPositionMs),
+                        color = Color(0xFF94A3B8),
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Slider(
+                        value = sliderPosition,
+                        onValueChange = { sliderPosition = it },
+                        onValueChangeFinished = {
+                            if (payload.durationMs > 0) {
+                                payload.onSeekTo?.invoke((sliderPosition * payload.durationMs).toLong())
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(22.dp)
+                            .padding(horizontal = 6.dp),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = payload.accentColor,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.2f)
+                        )
+                    )
+                    Text(
+                        text = formatDurationMs(payload.durationMs),
+                        color = Color(0xFF94A3B8),
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                // Transport Controls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = payload.onSkipPrevious) {
-                        Icon(
-                            imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Previous",
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        )
+                    IconButton(onClick = { payload.onPrevious?.invoke() }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = Color.White)
                     }
                     FilledIconButton(
-                        onClick = payload.onPlayPause,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = payload.accentColor),
-                        modifier = Modifier.size(44.dp)
+                        onClick = { payload.onPlayPause?.invoke() },
+                        modifier = Modifier.size(42.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = payload.accentColor)
                     ) {
                         Icon(
                             imageVector = if (payload.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = "Play/Pause",
-                            tint = Color.Black,
-                            modifier = Modifier.size(26.dp)
+                            tint = Color.Black
                         )
                     }
-                    IconButton(onClick = payload.onSkipNext) {
-                        Icon(
-                            imageVector = Icons.Default.SkipNext,
-                            contentDescription = "Next",
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        )
+                    IconButton(onClick = { payload.onNext?.invoke() }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = Color.White)
                     }
                 }
             }
-        }
 
-        is IslandPayload.CommunicationActivity -> {
-            var replyText by remember { mutableStateOf("") }
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
+            is IslandPayload.CommunicationActivity -> {
+                var replyText by remember { mutableStateOf("") }
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = if (payload.isIncomingCall) Icons.Default.PhoneInTalk else Icons.Default.MarkChatUnread,
-                        contentDescription = null,
-                        tint = Color(0xFF4ADE80),
-                        modifier = Modifier.size(28.dp)
-                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = payload.senderName,
+                            text = payload.senderOrCaller,
                             color = Color.White,
-                            fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
                         Text(
-                            text = payload.messagePreview,
-                            color = Color.White.copy(alpha = 0.8f),
+                            text = payload.messageOrStatus,
+                            color = Color(0xFFCBD5E1),
                             fontSize = 12.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IconButton(onClick = { IslandStateEngine.collapseIsland() }) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = Color.Gray
-                        )
+                    IconButton(onClick = onCollapse) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.White)
                     }
                 }
 
-                if (payload.remoteInput != null && payload.replyActionIntent != null) {
+                if (payload.replyActionIntent != null && payload.remoteInputResultKey != null) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.White.copy(alpha = 0.1f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        BasicTextField(
+                        OutlinedTextField(
                             value = replyText,
                             onValueChange = { replyText = it },
-                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-                            cursorBrush = SolidColor(Color(0xFF38BDF8)),
-                            modifier = Modifier.weight(1f),
-                            decorationBox = { inner ->
-                                if (replyText.isEmpty()) {
-                                    Text("Type inline reply...", color = Color.Gray, fontSize = 13.sp)
-                                }
-                                inner()
-                            }
+                            placeholder = { Text("Quick reply...", fontSize = 11.sp) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp),
+                            singleLine = true
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
                             onClick = {
                                 if (replyText.isNotBlank()) {
                                     sendInlineReply(
                                         context,
-                                        payload.remoteInput,
                                         payload.replyActionIntent,
+                                        payload.remoteInputResultKey,
                                         replyText
                                     )
                                     replyText = ""
-                                    IslandStateEngine.dismissCurrent()
+                                    onCollapse()
                                 }
-                            },
-                            modifier = Modifier.size(28.dp)
+                            }
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                 contentDescription = "Send",
-                                tint = Color(0xFF38BDF8),
-                                modifier = Modifier.size(18.dp)
+                                tint = payload.accentColor
                             )
                         }
                     }
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.End
                     ) {
                         Button(
                             onClick = {
-                                onExecutePendingIntent(payload.declineIntent)
-                                IslandStateEngine.dismissCurrent()
+                                launchPayloadIntent(context, payload)
+                                onCollapse()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = payload.accentColor)
                         ) {
-                            Text("Dismiss", color = Color.White)
-                        }
-                        if (payload.acceptIntent != null) {
-                            Button(
-                                onClick = {
-                                    onExecutePendingIntent(payload.acceptIntent)
-                                    IslandStateEngine.collapseIsland()
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Open / Answer", color = Color.Black)
-                            }
+                            Text("Open Conversation", color = Color.Black, fontSize = 12.sp)
                         }
                     }
                 }
             }
-        }
 
-        else -> {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
+            else -> {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1376,25 +1245,37 @@ private fun ExpandedCardView(
                         text = when (payload) {
                             is IslandPayload.LiveProgressActivity -> payload.title
                             is IslandPayload.SystemAlert -> payload.title
-                            else -> "Active Task"
+                            is IslandPayload.OriginAiSuggestion -> payload.categoryLabel
+                            is IslandPayload.OriginCopyDragAction -> payload.categoryLabel
+                            else -> "Kgc Island 2"
                         },
                         color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
-                    IconButton(onClick = { IslandStateEngine.collapseIsland() }) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = "Collapse",
-                            tint = Color.White
-                        )
+                    IconButton(onClick = onCollapse) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.White)
                     }
                 }
-                Button(
-                    onClick = { IslandStateEngine.minimizeToIdle() },
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    text = when (payload) {
+                        is IslandPayload.LiveProgressActivity -> "${payload.subtitle} • ${payload.etaOrTimerText}"
+                        is IslandPayload.SystemAlert -> payload.subtitle
+                        is IslandPayload.OriginAiSuggestion -> payload.extractedText
+                        is IslandPayload.OriginCopyDragAction -> payload.extractedText
+                        else -> "Swipe up anytime to collapse or hide."
+                    },
+                    color = Color(0xFF94A3B8),
+                    fontSize = 12.sp,
+                    maxLines = 2
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text("Minimize to Camera Ring")
+                    TextButton(onClick = onHideStealth) {
+                        Text("Swipe Up / Hide Island", color = Color(0xFF38BDF8), fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -1402,12 +1283,15 @@ private fun ExpandedCardView(
 }
 
 @Composable
-private fun OriginActionWheelView(
-    payload: IslandPayload.OriginCopyDragAction,
-    onLaunchTargetApp: (TargetAppInfo, String) -> Unit
+private fun OriginDragWheelView(
+    apps: List<TargetAppInfo>,
+    onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
@@ -1415,60 +1299,52 @@ private fun OriginActionWheelView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = payload.categoryLabel,
-                    color = Color(0xFF38BDF8),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = payload.extractedText,
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onClick = { IslandStateEngine.dismissCurrent() }) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
-                    tint = Color.Gray
-                )
+            Text(
+                text = "Origin Smart Dropzone",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = onClose, modifier = Modifier.size(26.dp)) {
+                Icon(Icons.Default.Close, contentDescription = null, tint = Color.White)
             }
         }
 
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            items(payload.targetApps) { app ->
-                val iconBitmap = remember(app.packageName) {
-                    app.icon.toComposeBitmap(96).asImageBitmap()
-                }
+            items(apps) { app ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .width(64.dp)
+                        .width(60.dp)
                         .clickable {
-                            onLaunchTargetApp(app, payload.extractedText)
-                            IslandStateEngine.dismissCurrent()
+                            try {
+                                app.launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                if (app.launchIntent != null) {
+                                    context.startActivity(app.launchIntent)
+                                }
+                            } catch (e: Exception) {
+                            }
+                            onClose()
                         }
                 ) {
-                    Image(
-                        bitmap = iconBitmap,
-                        contentDescription = app.label,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                    )
+                    val bmp = remember(app.packageName) { app.icon?.toComposeBitmap(72) }
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = app.label,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = app.label,
                         color = Color.White,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1480,223 +1356,309 @@ private fun OriginActionWheelView(
 
 @Composable
 private fun IdleQuickToolsDock(
-    stashItems: List<StashItem>,
-    clipboardHistory: List<String>,
+    context: Context,
     quickTiles: QuickTileStates,
-    onPasteClipboard: (String) -> Unit,
+    clipboardHistory: List<String>,
+    pinnedShortcuts: List<PinnedAppShortcut>,
+    palette: IslandColorPalette,
     onToggleTorch: () -> Unit,
     onToggleBluetooth: () -> Unit,
     onToggleAutoRotate: () -> Unit,
     onCycleRingerMode: () -> Unit,
-    onAdjustMediaVolume: (Int) -> Unit
+    onVolumeChange: (Float) -> Unit,
+    onBrightnessChange: (Float) -> Unit,
+    onClose: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        // Header Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Quick Controls (No Hotspot)",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-            IconButton(
-                onClick = { IslandStateEngine.collapseIsland() },
-                modifier = Modifier.size(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
-                    tint = Color.Gray,
-                    modifier = Modifier.size(16.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(palette.primary)
                 )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "KGC STUDIO DOCK • ${quickTiles.batteryPct}%",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { IslandStateEngine.hideToStealth() },
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VisibilityOff,
+                        contentDescription = "Hide",
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowUp,
+                        contentDescription = "Close",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
-        // 4 Direct Hardware Toggles (Hotspot Removed)
+        // 4 Hardware Toggles (Hotspot cleanly removed!)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             QuickSettingCircleTile(
-                icon = if (quickTiles.isTorchOn) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                label = if (quickTiles.isTorchOn) "Torch ON" else "Torch OFF",
+                icon = Icons.Default.FlashlightOn,
+                label = "Torch",
                 isActive = quickTiles.isTorchOn,
+                activeColor = palette.primary,
                 onClick = onToggleTorch
             )
             QuickSettingCircleTile(
                 icon = Icons.Default.Bluetooth,
-                label = if (quickTiles.isBluetoothOn) "BT ON" else "BT OFF",
+                label = "Bluetooth",
                 isActive = quickTiles.isBluetoothOn,
+                activeColor = palette.primary,
                 onClick = onToggleBluetooth
             )
             QuickSettingCircleTile(
-                icon = Icons.Default.ScreenRotation,
-                label = if (quickTiles.isAutoRotateOn) "Rotate ON" else "Locked",
-                isActive = quickTiles.isAutoRotateOn,
-                onClick = onToggleAutoRotate
-            )
-            val ringerLabel = when (quickTiles.ringerMode) {
-                0 -> "Silent"
-                1 -> "Vibrate"
-                else -> "Ring"
-            }
-            val ringerIcon = when (quickTiles.ringerMode) {
-                0 -> Icons.AutoMirrored.Filled.VolumeOff
-                1 -> Icons.Default.Vibration
-                else -> Icons.AutoMirrored.Filled.VolumeUp
-            }
-            QuickSettingCircleTile(
-                icon = ringerIcon,
-                label = ringerLabel,
+                icon = when (quickTiles.ringerMode) {
+                    0 -> Icons.AutoMirrored.Filled.VolumeOff
+                    1 -> Icons.Default.Vibration
+                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                },
+                label = when (quickTiles.ringerMode) {
+                    0 -> "Silent"
+                    1 -> "Vibrate"
+                    else -> "Ring"
+                },
                 isActive = quickTiles.ringerMode == 2,
+                activeColor = palette.secondary,
                 onClick = onCycleRingerMode
             )
+            QuickSettingCircleTile(
+                icon = Icons.Default.ScreenRotation,
+                label = "Rotate",
+                isActive = quickTiles.isAutoRotateOn,
+                activeColor = palette.primary,
+                onClick = onToggleAutoRotate
+            )
         }
 
+        // Tactile Pill Sliders for Volume & Brightness
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = { onAdjustMediaVolume(-1) },
+            Row(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.1f))
+                    .weight(1f)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(Color(0xFF131B2E))
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Remove, contentDescription = "Vol -", tint = Color.White, modifier = Modifier.size(16.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(15.dp)
+                )
+                Slider(
+                    value = quickTiles.volumeFraction,
+                    onValueChange = onVolumeChange,
+                    modifier = Modifier.weight(1f),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = palette.primary
+                    )
+                )
             }
-            Text(
-                text = "Media Volume",
-                color = Color.LightGray,
-                fontSize = 11.sp,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(
-                onClick = { onAdjustMediaVolume(1) },
+
+            Row(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.1f))
+                    .weight(1f)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(Color(0xFF131B2E))
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Vol +", tint = Color.White, modifier = Modifier.size(16.dp))
+                Icon(
+                    imageVector = Icons.Default.BrightnessMedium,
+                    contentDescription = null,
+                    tint = palette.secondary,
+                    modifier = Modifier.size(15.dp)
+                )
+                Slider(
+                    value = quickTiles.brightnessFraction,
+                    onValueChange = onBrightnessChange,
+                    modifier = Modifier.weight(1f),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = palette.secondary
+                    )
+                )
             }
         }
 
-        if (clipboardHistory.isNotEmpty() || stashItems.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(clipboardHistory) { clipText ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.12f),
-                        modifier = Modifier.clickable {
-                            onPasteClipboard(clipText)
-                            IslandStateEngine.collapseIsland()
-                        }
+        // Pinned Apps Dock or Clipboard Carousel
+        if (pinnedShortcuts.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(pinnedShortcuts) { shortcut ->
+                    val bmp = remember(shortcut.packageName) { shortcut.icon?.toComposeBitmap(64) }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF131B2E))
+                            .clickable {
+                                try {
+                                    shortcut.launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    if (shortcut.launchIntent != null) {
+                                        context.startActivity(shortcut.launchIntent)
+                                    }
+                                } catch (e: Exception) {
+                                }
+                                onClose()
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = shortcut.label,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
                         Text(
-                            text = clipText,
+                            text = shortcut.label,
                             color = Color.White,
                             fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .widthIn(max = 130.dp)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                            maxLines = 1
                         )
                     }
                 }
             }
+        } else if (clipboardHistory.isNotEmpty()) {
+            Text(
+                text = "Clip: ${clipboardHistory.first()}",
+                color = Color(0xFF94A3B8),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
 @Composable
 private fun QuickSettingCircleTile(
-    icon: ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     isActive: Boolean,
+    activeColor: Color,
     onClick: () -> Unit
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = onClick
-        )
+        modifier = Modifier.clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(if (isActive) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.12f)),
+                .background(if (isActive) activeColor else Color(0xFF161F33))
+                .border(
+                    width = 1.dp,
+                    color = if (isActive) Color.White.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.08f),
+                    shape = CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 tint = if (isActive) Color.Black else Color.White,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            color = if (isActive) Color(0xFF38BDF8) else Color.LightGray,
+            color = if (isActive) activeColor else Color(0xFF94A3B8),
             fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1
+            fontWeight = FontWeight.Medium
         )
     }
 }
 
 @Composable
-private fun ProceduralAudioWaveform(
+fun ProceduralAudioWaveform(
     isPlaying: Boolean,
     accentColor: Color
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "waveform")
-    val barScales = (0..3).map { index ->
-        if (isPlaying) {
-            infiniteTransition.animateFloat(
-                initialValue = 0.25f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = 300 + (index * 95),
-                        easing = FastOutSlowInEasing
-                    ),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "bar_$index"
-            ).value
-        } else {
-            0.25f
-        }
-    }
+    val transition = rememberInfiniteTransition(label = "wave")
+    val bar1 by transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = if (isPlaying) 0.95f else 0.25f,
+        animationSpec = infiniteRepeatable(tween(420), RepeatMode.Reverse),
+        label = "b1"
+    )
+    val bar2 by transition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = if (isPlaying) 1.0f else 0.3f,
+        animationSpec = infiniteRepeatable(tween(310), RepeatMode.Reverse),
+        label = "b2"
+    )
+    val bar3 by transition.animateFloat(
+        initialValue = 0.2f,
+        targetValue = if (isPlaying) 0.85f else 0.2f,
+        animationSpec = infiniteRepeatable(tween(520), RepeatMode.Reverse),
+        label = "b3"
+    )
 
     Row(
-        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .height(18.dp)
-            .padding(end = 2.dp)
+            .width(18.dp)
+            .height(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        barScales.forEach { scale ->
+        listOf(bar1, bar2, bar3).forEach { frac ->
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .fillMaxHeight(scale)
-                    .clip(RoundedCornerShape(50))
+                    .fillMaxHeight(frac)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(accentColor)
             )
         }
@@ -1704,54 +1666,74 @@ private fun ProceduralAudioWaveform(
 }
 
 private fun formatDurationMs(ms: Long): String {
-    val totalSec = (ms / 1000L).coerceAtLeast(0L)
-    val min = totalSec / 60L
-    val sec = totalSec % 60L
+    if (ms <= 0L) return "0:00"
+    val totalSec = ms / 1000
+    val min = totalSec / 60
+    val sec = totalSec % 60
     return "%d:%02d".format(min, sec)
 }
 
-private fun Drawable.toComposeBitmap(targetSizePx: Int = 96): Bitmap {
+fun Drawable.toComposeBitmap(maxSizePx: Int = 72): Bitmap {
     if (this is BitmapDrawable && this.bitmap != null) {
-        return this.bitmap
+        return Bitmap.createScaledBitmap(this.bitmap, maxSizePx, maxSizePx, true)
     }
-    val w = if (intrinsicWidth > 0) intrinsicWidth else targetSizePx
-    val h = if (intrinsicHeight > 0) intrinsicHeight else targetSizePx
-    val bmp = Bitmap.createBitmap(
-        w.coerceAtMost(targetSizePx),
-        h.coerceAtMost(targetSizePx),
-        Bitmap.Config.ARGB_8888
-    )
+    val bmp = Bitmap.createBitmap(maxSizePx, maxSizePx, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     setBounds(0, 0, canvas.width, canvas.height)
     draw(canvas)
     return bmp
 }
 
-private fun launchPayloadIntent(
-    payload: IslandPayload,
-    onExecutePendingIntent: (PendingIntent?) -> Unit
-) {
-    val intent = when (payload) {
-        is IslandPayload.MediaActivity -> payload.contentIntent
-        is IslandPayload.CommunicationActivity -> payload.acceptIntent ?: payload.replyActionIntent
-        is IslandPayload.LiveProgressActivity -> payload.contentIntent
-        else -> null
+fun launchPayloadIntent(context: Context, payload: IslandPayload) {
+    try {
+        when (payload) {
+            is IslandPayload.FocusGroveActivity -> {
+                if (payload.contentIntent != null) {
+                    payload.contentIntent.send()
+                } else {
+                    val launch = context.packageManager.getLaunchIntentForPackage(payload.appPackageName)
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(launch)
+                    }
+                }
+            }
+            is IslandPayload.MediaActivity -> {
+                if (payload.contentIntent != null) {
+                    payload.contentIntent.send()
+                } else if (payload.appPackageName.isNotBlank()) {
+                    val launch = context.packageManager.getLaunchIntentForPackage(payload.appPackageName)
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(launch)
+                    }
+                }
+            }
+            is IslandPayload.CommunicationActivity -> {
+                payload.contentIntent?.send() ?: payload.acceptIntent?.send()
+            }
+            is IslandPayload.LiveProgressActivity -> {
+                payload.contentIntent?.send()
+            }
+            else -> {}
+        }
+    } catch (e: Exception) {
     }
-    onExecutePendingIntent(intent)
 }
 
-private fun sendInlineReply(
+fun sendInlineReply(
     context: Context,
-    remoteInput: RemoteInput,
-    replyActionIntent: PendingIntent,
-    text: String
+    pendingIntent: PendingIntent,
+    resultKey: String,
+    replyText: String
 ) {
     try {
-        val fillInIntent = Intent()
-        val results = Bundle()
-        results.putCharSequence(remoteInput.resultKey, text)
-        RemoteInput.addResultsToIntent(arrayOf(remoteInput), fillInIntent, results)
-        replyActionIntent.send(context, 0, fillInIntent)
+        val intent = Intent()
+        val bundle = Bundle()
+        bundle.putCharSequence(resultKey, replyText)
+        val remoteInput = RemoteInput.Builder(resultKey).build()
+        RemoteInput.addResultsToIntent(arrayOf(remoteInput), intent, bundle)
+        pendingIntent.send(context, 0, intent)
     } catch (e: Exception) {
     }
 }
